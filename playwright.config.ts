@@ -16,10 +16,20 @@ const basePath = process.env.GITHUB_PAGES ? '/sextant/' : '/';
 
 export default defineConfig({
   testDir: './e2e',
-  
+
+  /* Per-test budget. Generous because a cold start has to load the HiGHS wasm
+   * solver before the graph renders, which is much slower on CI runners. */
+  timeout: 60 * 1000,
+
+  /* Default budget for expect() auto-retrying assertions (Playwright default
+   * is 5s). Raised for the same reason. */
+  expect: {
+    timeout: 10 * 1000,
+  },
+
   /* Run tests in files in parallel */
   fullyParallel: true,
-  
+
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   

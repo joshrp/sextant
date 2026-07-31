@@ -15,7 +15,7 @@ test.describe('Factory Planner App', () => {
     
     // Wait for the app to load and redirect to a zone
     // The app auto-redirects from / to /zones/{zoneId}
-    await page.waitForURL(/\/zones\//, { timeout: 1000 });
+    await page.waitForURL(/\/zones\//, { timeout: 15000 });
 
     // Verify the main header title is visible
     await expect(page.getByRole('heading', { name: 'Sextant - COI Planner' })).toBeVisible();
@@ -39,14 +39,14 @@ test.describe('Factory Planner App', () => {
     await page.goto('./');
     
     // Wait for the app to load
-    await page.waitForURL(/\/zones\//, { timeout: 1000 });
+    await page.waitForURL(/\/zones\//, { timeout: 15000 });
     
     // Verify the sidebar aside element exists
     const sidebar = page.locator('aside');
     await expect(sidebar).toBeVisible();
     
     // Verify there are list items in the sidebar (factory tabs)
-    await expect(sidebar.locator('li')).toHaveCount(4, { timeout: 1000 });
+    await expect(sidebar.locator('li')).toHaveCount(4, { timeout: 15000 });
     
     // Find and click the expand button (last button in sidebar)
     const expandButton = sidebar.locator('button').last();

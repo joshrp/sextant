@@ -23,7 +23,7 @@ test.describe('Add producer/consumer on goal creation', () => {
     await addGoalWithRecipe(page, 'Woodchips', 10);
 
     // A recipe node is placed directly, without the picker appearing.
-    await expect(page.locator('.react-flow__node')).toHaveCount(1, { timeout: 5000 });
+    await expect(page.locator('.react-flow__node')).toHaveCount(1, { timeout: 15000 });
     await expect(page.locator('tr.recipe-row')).toHaveCount(0);
     // The auto-placed node is highlighted (selected) so the user can spot it.
     await expect(page.locator('.react-flow__node.selected')).toHaveCount(1);
@@ -38,7 +38,7 @@ test.describe('Add producer/consumer on goal creation', () => {
     // Three rows are visible without expanding anything — the balancer plus both
     // crushing tiers (Crusher + CrusherLarge); collapsed it would show only two.
     // Nothing is placed until the user picks a tier.
-    await expect(page.locator('tr.recipe-row')).toHaveCount(3, { timeout: 5000 });
+    await expect(page.locator('tr.recipe-row')).toHaveCount(3, { timeout: 15000 });
     await expect(page.locator('.react-flow__node')).toHaveCount(0);
   });
 });

@@ -111,7 +111,7 @@ async function pickFirstRecipe(page: Page) {
 
 /** Wait for the node count to reach the expected value. */
 async function waitForNodeCount(page: Page, count: number) {
-  await expect(page.locator('.react-flow__node')).toHaveCount(count, { timeout: 5000 });
+  await expect(page.locator('.react-flow__node')).toHaveCount(count, { timeout: 15000 });
 }
 
 async function getNodeIds(page: Page): Promise<string[]> {

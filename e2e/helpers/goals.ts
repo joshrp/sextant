@@ -3,7 +3,7 @@ import { expect, type Page, type Locator } from '@playwright/test';
 /**
  * Wait for the sidebar goal list to reach a specific count.
  */
-export async function waitForGoalCount(page: Page, count: number, timeout = 3000) {
+export async function waitForGoalCount(page: Page, count: number, timeout = 15000) {
   await expect(page.getByTestId('sidebar-goals-list').locator('.output-goal')).toHaveCount(
     count,
     { timeout }
@@ -23,7 +23,7 @@ async function openGoalDialog(page: Page, productName: string, qty: number): Pro
 
   // Wait for the product search input to be visible (dialog may animate in)
   const searchInput = page.getByPlaceholder('Search Products...');
-  await searchInput.waitFor({ state: 'visible', timeout: 5000 });
+  await searchInput.waitFor({ state: 'visible', timeout: 15000 });
 
   // Search for the product
   await searchInput.fill(productName);
@@ -31,7 +31,7 @@ async function openGoalDialog(page: Page, productName: string, qty: number): Pro
   // Click the first matching product button (may be in icon or list mode)
   // Use exact title match to avoid matching "Copper ore" when searching "Copper"
   const productButton = page.locator(`button:has(img[title="${productName}" i])`).first();
-  await productButton.waitFor({ state: 'visible', timeout: 5000 });
+  await productButton.waitFor({ state: 'visible', timeout: 15000 });
   await productButton.click();
 
   // Goal editor dialog appears — wait for the qty input (scoped to dialog to avoid
@@ -73,7 +73,7 @@ export async function addGoal(page: Page, productName: string, qty: number) {
   // with async IndexedDB hydration restoring pre-existing goals simultaneously.
   await expect(
     goalList.locator(`.output-goal:has-text("${productName}")`)
-  ).toBeVisible({ timeout: 5000 });
+  ).toBeVisible({ timeout: 15000 });
 }
 
 /**
