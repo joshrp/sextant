@@ -4,6 +4,7 @@ import hydration from "~/hydration";
 import type { ProductId } from "../factory/graph/loadJsonData";
 import { zoneObjectStore, type IDB } from "./idb";
 import { factoryIdFromName } from "./utils";
+import { clearLastFactory } from "./viewState";
 import { DEFAULT_ZONE_MODIFIERS, type ZoneModifiers } from "./zoneModifiers";
 
 export interface ProductionZoneStoreData {
@@ -21,14 +22,12 @@ export interface ProductionZoneStoreData {
     products: Map<ProductId, number>;
     infrastructure: Map<string, number>;
   },
-  lastFactory: string | undefined;
   productDisplayMode: "icons" | "names";
   modifiers: ZoneModifiers;
   setModifier(key: keyof ZoneModifiers, value: number): void;
   resetModifiers(): void;
   setProductDisplayMode: (mode: "icons" | "names") => void;
   newFactory(name: string, id?: string, icon?: string, description?: string): string;
-  setLastFactory(id: string): void;
   renameFactory(id: string, newName: string): void;
   updateFactory(id: string, updates: { name?: string; icon?: string; description?: string }): void;
   reorderFactories(orderedIds: string[]): void;
@@ -55,7 +54,6 @@ function buildZoneStore(idb: IDB, { id, name }: { id: string, name: string }) {
               products: new Map<ProductId, number>(),
               infrastructure: new Map<string, number>(),
             },
-            lastFactory: undefined,
             productDisplayMode: "icons",
             modifiers: DEFAULT_ZONE_MODIFIERS,
             setModifier: (key, value) => set(s => ({ modifiers: { ...s.modifiers, [key]: value } })),
@@ -112,9 +110,6 @@ function buildZoneStore(idb: IDB, { id, name }: { id: string, name: string }) {
                 factories: [...settings.factories]
               });
             },
-            setLastFactory: (id: string) => {
-              set({ lastFactory: id });
-            },
             reorderFactories: (orderedIds: string[]) => {
               const settings = get();
               const orderMap = new Map(orderedIds.map((id, i) => [id, i]));
@@ -128,11 +123,9 @@ function buildZoneStore(idb: IDB, { id, name }: { id: string, name: string }) {
             removeFactory: (id: string) => {
               const settings = get();
               const filteredFactories = settings.factories.filter(f => f.id !== id);
-              set({
-                factories: filteredFactories,
-                // Clear lastFactory if it was the removed factory
-                lastFactory: settings.lastFactory === id ? undefined : settings.lastFactory,
-              });
+              // lastFactory is per-tab view state; only this tab's copy can be cleared here
+              clearLastFactory(settings.id, id);
+              set({ factories: filteredFactories });
             }
           })
         ),
@@ -155,7 +148,7 @@ function buildZoneStore(idb: IDB, { id, name }: { id: string, name: string }) {
               return (await idb).delete(zoneObjectStore, name);
             }
           },
-          version: 4,
+          version: 5,
           migrate: (persistedState: unknown, currentVersion: number) => {
             if (!persistedState || !('factories' in (persistedState as ProductionZoneStoreData))) {
               console.log("No persisted state found, or invalid, something is weird in migrate.");
@@ -180,6 +173,12 @@ function buildZoneStore(idb: IDB, { id, name }: { id: string, name: string }) {
             if (currentVersion <= 3) {
               newState.modifiers = { ...DEFAULT_ZONE_MODIFIERS, ...newState.modifiers };
               console.log("Migrated ProductionZone_settings to version 4: filled missing modifier defaults", newState);
+            }
+
+            // v4 -> v5: lastFactory moved to sessionStorage (see viewState.ts), so drop it
+            // from the shared state rather than leaving it to be re-persisted forever.
+            if (currentVersion <= 4) {
+              delete (newState as unknown as Record<string, unknown>).lastFactory;
             }
 
             return newState;

@@ -13,6 +13,7 @@ import { createZoneStore } from "./ZoneStore";
 import { deleteIdb, getIdb as getZoneIdb, zoneObjectStore } from "./idb";
 import { factoryIdFromName } from "./utils";
 import { clearCachedZoneStore, getCachedZoneStore, setCachedZoneStore } from "./zoneCache";
+import { clearLastZone } from "./viewState";
 import { DEFAULT_ZONE_MODIFIERS } from "./zoneModifiers";
 import { loadTemplateFactory } from "~/onboarding/templateFactory";
 
@@ -319,9 +320,6 @@ export interface PlannerStoreData {
     icon?: string,
     description?: string
   }[],
-  lastSettingsTab: string,
-  lastZone: string | undefined,
-  sidebarWidth: number,
   debugSolver: boolean,
   /** True once the first-visit template factory has been loaded. Persisted in IndexedDB. */
   hasCompletedFirstVisit: boolean,
@@ -329,8 +327,6 @@ export interface PlannerStoreData {
   renameZone(id: string, newName: string): void;
   updateZone(id: string, updates: { name?: string; icon?: string; description?: string }): void;
   deleteZone(id: string): void;
-  setLastZone(zoneId: string): void;
-  setSidebarWidth(width: number): void;
   setDebugSolver(enabled: boolean): void;
   setHasCompletedFirstVisit(value: boolean): void;
 };
@@ -347,10 +343,7 @@ const Store = () => {
             name: "Default",
             order: 0,
           }],
-          lastSettingsTab: "weights",
           debugSolver: false,
-          lastZone: undefined,
-          sidebarWidth: 240, // Default width in pixels
           hasCompletedFirstVisit: false,
 
           newZone: (name: string, icon?: string, description?: string): string => {
@@ -405,17 +398,9 @@ const Store = () => {
             const filteredZones = settings.zones.filter(z => z.id !== id);
             await deleteIdb(id);
             clearCachedZoneStore(id);
-            set({
-              zones: filteredZones,
-              // Clear lastZone if it was the deleted zone
-              lastZone: settings.lastZone === id ? undefined : settings.lastZone,
-            });
-          },
-          setLastZone: (zoneId: string) => {
-            set({ lastZone: zoneId });
-          },
-          setSidebarWidth: (width: number) => {
-            set({ sidebarWidth: width });
+            // lastZone is per-tab view state; only this tab's copy can be cleared here
+            clearLastZone(id);
+            set({ zones: filteredZones });
           },
           setDebugSolver: (enabled: boolean) => {
             set({ debugSolver: enabled });
@@ -449,7 +434,7 @@ const Store = () => {
             return (await idb).delete(mainObjectStore, name);
           }
         },
-        version: 3,
+        version: 4,
         migrate: (persistedState: unknown, fromVersion: number) => {
           if (!persistedState || !('zones' in (persistedState as PlannerStoreData))) {
             console.error("No persisted state found, or invalid, something is weird in migrate.");
@@ -460,6 +445,15 @@ const Store = () => {
           // v2 -> v3: existing users already have factories; skip the first-visit template load
           if (fromVersion < 3) {
             newState.hasCompletedFirstVisit = true;
+          }
+
+          // v3 -> v4: lastZone, sidebarWidth and lastSettingsTab moved to sessionStorage
+          // (see viewState.ts). Drop them so they don't linger in the shared state.
+          if (fromVersion < 4) {
+            const stale = newState as unknown as Record<string, unknown>;
+            delete stale.lastZone;
+            delete stale.sidebarWidth;
+            delete stale.lastSettingsTab;
           }
 
           return newState;

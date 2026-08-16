@@ -16,7 +16,7 @@ import { ChevronDoubleRightIcon } from "@heroicons/react/24/outline";
 import { ReactFlowProvider } from "@xyflow/react";
 import { FactoryOverlayBar } from "~/components/FactoryOverlayBar";
 import FactoryControls from "~/context/FactoryControls";
-import { usePlannerStore } from "~/context/PlannerContext";
+import { getSidebarWidth, setSidebarWidth as persistSidebarWidth } from "~/context/viewState";
 import useFactory, { useFactoryStore } from "../context/FactoryContext";
 import RecipePicker from "./RecipePicker";
 import type { RecipeNode } from "./graph/nodes/RecipeNode";
@@ -70,17 +70,11 @@ export function Factory() {
     addNode(newNode);
   }, [addNode]);
 
-  // Sidebar resize state
-  const sidebarWidth = usePlannerStore((state) => state.sidebarWidth);
-  const setSidebarWidth = usePlannerStore((state) => state.setSidebarWidth);
+  // Sidebar resize state. The width is per-tab view state, so it comes from sessionStorage
+  // rather than the planner store — see app/context/viewState.ts.
   const [isResizing, setIsResizing] = useState(false);
-  const [currentWidth, setCurrentWidth] = useState(sidebarWidth);
+  const [currentWidth, setCurrentWidth] = useState(getSidebarWidth);
   const sidebarRef = useRef<HTMLDivElement>(null);
-
-  // Sync currentWidth with store value when it changes (e.g., after hydration)
-  useEffect(() => {
-    setCurrentWidth(sidebarWidth);
-  }, [sidebarWidth]);
 
   // Handle mouse down on resize handle
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
@@ -101,9 +95,9 @@ export function Factory() {
 
   const handleMouseUp = useCallback(() => {
     setIsResizing(false);
-    // Save to store when done resizing
-    setSidebarWidth(currentWidth);
-  }, [currentWidth, setSidebarWidth]);
+    // Save when done resizing
+    persistSidebarWidth(currentWidth);
+  }, [currentWidth]);
 
   useEffect(() => {
     if (isResizing) {
