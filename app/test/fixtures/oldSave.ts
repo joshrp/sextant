@@ -8,6 +8,10 @@ import type { RecipeNodeType } from "../../factory/graph/nodeTypes";
 export const oldSaveNodes: { node: RecipeNodeType; expected: RecipeId }[] = [
   // Tier merge onto a machine that isn't first in the data: must not land on AssemblyRoboticT2
   oldNode("CpAssemblyT2", "CpAssembly@AssemblyElectrified"),
+  // Game ID unchanged, only gains the machine
+  oldNode("SteamLpCondensation", "SteamLpCondensation@CoolingTowerT1"),
+  // Our old `_N` de-duplication suffix, which depended on file order
+  oldNode("Crop_Potato_Product_Fertilizer_1", "Crop_Potato_Product_Fertilizer@FarmT2"),
   // Rename without a tier suffix
   oldNode("BrineMakingHeated", "BrineMaking@EvaporationPondHeated"),
   // Recipe that was synthetic and is now real game data

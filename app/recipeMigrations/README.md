@@ -8,13 +8,22 @@ Saved factories store recipe IDs. When a game update removes or renames recipes,
 
 ## Adding a version
 
-`npm run formatData` compares the existing `app/gameData.ts` with the new data before overwriting it. If any recipe moved, it writes the next `v<N>.json` and adds an entry below. Then:
+`npm run formatData` compares the existing `app/gameData.ts` with the new data before overwriting it. If any recipe moved or was removed, it writes the next `v<N>.json` and adds an entry below. Then:
 
 1. Replace the entry's TODO with what the game update changed.
 2. Check anything listed as matched by products. That match is a fallback for recipes the game gave no mapping for.
-3. Commit the version file, this log and `gameData.ts` together. Regenerating from data that's already partly updated gives an incomplete version.
+3. Check the removed list really is gone from the game, not renamed onto another machine. Removed recipes are dropped from saved factories, and the player is told which ones.
+4. Add an example of each kind of change to `app/test/fixtures/oldSave.ts`. The tests load those through every save path.
+5. Commit the version file, this log and `gameData.ts` together. Regenerating from data that's already partly updated gives an incomplete version.
 
-Each recipe can only map to a recipe on the same machine, so a factory never quietly changes machines.
+Running formatData again before committing is safe: if the changes are already the latest version, it doesn't add another.
+
+How the map is worked out:
+
+- Each recipe can only map to a recipe on the same machine, so a factory never quietly changes machines.
+- Our recipe IDs are `<game recipe ID>@<machine>`. The game's own renames (`data/raw/recipe_migrations.json`) apply to the game recipe ID. Each version records the latest of the game's migrations it used (`gameMigrationVersion`), and the next one only applies newer ones.
+- formatData stops if a game recipe or machine ID contains `@`. If the game ever does that, remap those IDs in `data/reformat.ts`.
+- Nothing migrates product or machine IDs. formatData warns if any disappear. Saves using them will break, so that needs handling before the update ships.
 
 ## v1: game 0.8.8.0 (2026-11-01)
 

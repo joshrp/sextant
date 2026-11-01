@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Machine, MachineId, MachineSerialized, Product, ProductId, ProductSerialized, Recipe, RecipeId, RecipeSerialized, RecipeProductSerialized } from "../app/factory/graph/loadJsonData";
-import { buildRecipeMigration, migrationLogEntry, nextMigrationGroup, readGameDataRecipes, readMigrationGroups, type GameRecipeMigrations } from "./recipeMigrations";
+import { assertGameId, buildRecipeMigration, isAlreadyLatest, migrationLogEntry, missingIds, newGameMigrations, nextMigrationGroup, readGameData, readMigrationGroups, usedGameMigrations, type GameRecipeMigrations } from "./recipeMigrations";
 import { recyclablesMaterialToProductName, recyclablesProductId, recyclablesSourceMaterialSplit, type RecyclablesMaterial, type RecyclablesMaterialSplit } from "../app/factory/graph/recyclables";
 
 // ---------------------------------------------------------------------------
@@ -203,20 +203,36 @@ function linkRecipeTiers(recipes: Map<RecipeId, RecipeSerialized>): void {
  * recipe data version as `v<N>.json` and adds an entry to the folder's README.md to fill in.
  */
 function writeRecipeMigrations(allData: SerializedData, gameDataPath: string, migrationsDir: string): void {
-  const oldRecipes = readGameDataRecipes(gameDataPath);
-  if (!oldRecipes) return;
+  const oldData = readGameData(gameDataPath);
+  if (!oldData) return;
+  const newData = {
+    products: Object.fromEntries(allData.products),
+    machines: Object.fromEntries(allData.machines),
+    recipes: Object.fromEntries(allData.recipes),
+  };
+
+  const missing = missingIds(oldData, newData);
+  if (missing.products.length > 0 || missing.machines.length > 0)
+    console.warn(`Product or machine IDs were removed or renamed, and nothing migrates them, so saved factories using them may break.
+  Products: ${missing.products.join(", ") || "none"}
+  Machines: ${missing.machines.join(", ") || "none"}`);
 
   const game = JSON.parse(readFileSync("./data/raw/recipe_migrations.json", { encoding: "utf-8" })) as GameRecipeMigrations;
-  const { map, byProducts, unmapped } = buildRecipeMigration(oldRecipes, Object.fromEntries(allData.recipes), game);
+  const existing = readMigrationGroups(migrationsDir);
+  const { map, byProducts, unmapped } = buildRecipeMigration(oldData.recipes, newData.recipes, newGameMigrations(game, usedGameMigrations(existing)));
   if (unmapped.length > 0)
-    console.warn(`Recipes removed with no replacement, saved factories using them won't load: ${unmapped.join(", ")}`);
+    console.warn(`Recipes removed with no replacement, they'll be dropped from saved factories: ${unmapped.join(", ")}`);
 
-  const group = nextMigrationGroup(readMigrationGroups(migrationsDir), game.game_version, map);
+  if (isAlreadyLatest(existing, map, unmapped)) {
+    console.log(`Recipe changes are already recipe data version ${existing.at(-1)!.version}, not adding another.`);
+    return;
+  }
+  const group = nextMigrationGroup(existing, game, map, unmapped);
   if (!group) return;
 
   writeFileSync(path.join(migrationsDir, `v${group.version}.json`), JSON.stringify(group, null, 2) + "\n", { encoding: "utf-8" });
-  appendFileSync(path.join(migrationsDir, "README.md"), migrationLogEntry(group, byProducts, unmapped, new Date().toISOString().slice(0, 10)));
-  console.log(`Recipe data version ${group.version}: ${Object.keys(map).length} recipes remapped. Describe it in ${migrationsDir}/README.md.`);
+  appendFileSync(path.join(migrationsDir, "README.md"), migrationLogEntry(group, byProducts, new Date().toISOString().slice(0, 10)));
+  console.log(`Recipe data version ${group.version}: ${Object.keys(map).length} recipes remapped, ${unmapped.length} removed. Describe it in ${migrationsDir}/README.md.`);
 }
 
 export function writeRawData(allData: SerializedData, path = "./data/data.ts"): void {
@@ -668,6 +684,8 @@ export async function initialMachineAndRecipeData(rawMachinesAndBuildings: RawMa
     for (const rawRecipe of rawMachine.recipes) {
       // The game shares one recipe ID across machine tiers, each machine carrying its
       // own duration and quantities, so the machine is part of the ID.
+      assertGameId("recipe", rawRecipe.id);
+      assertGameId("machine", rawMachine.id);
       const newRecipeId = `${rawRecipe.id}@${rawMachine.id}` as Recipe["id"];
       const duration = rawRecipe.duration || 60; // Default to 60 seconds if no duration is specified
       assert(!recipeData.has(newRecipeId), `Duplicate recipe ${newRecipeId}.`);

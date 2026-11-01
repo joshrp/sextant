@@ -11,9 +11,9 @@ const id = (s: string) => s as RecipeId;
 describe("migrateRecipeId", () => {
   const migrations: RecipeMigrations = {
     groups: [
-      { version: 1, gameVersion: "1", map: { A: "B", X: "Y" } },
+      { version: 1, gameVersion: "1", gameMigrationVersion: 1, map: { A: "B", X: "Y" }, removed: [] },
       // Update 2 renames B, and reintroduces A as a new recipe
-      { version: 2, gameVersion: "2", map: { B: "C" } },
+      { version: 2, gameVersion: "2", gameMigrationVersion: 2, map: { B: "C" }, removed: [] },
     ],
   };
 

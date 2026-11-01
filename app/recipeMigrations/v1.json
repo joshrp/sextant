@@ -1,6 +1,7 @@
 {
   "version": 1,
   "gameVersion": "0.8.8.0",
+  "gameMigrationVersion": 316,
   "map": {
     "TurbineSuperPress": "TurbineSuperPress@TurbineSuperPress",
     "TurbineHighPressT2": "TurbineHighPressT2@TurbineHighPressT2",
@@ -601,5 +602,8 @@
     "BasicServerRack": "BasicServerRack@DataCenter",
     "RocketAssemblyT1": "RocketAssemblyDepot-TestingRocketT0Transporter@RocketAssemblyDepot",
     "RocketAssemblyT2": "RocketAssemblyDepot-CargoRocketT2Transporter@RocketAssemblyDepot"
-  }
+  },
+  "removed": [
+    "UraniumEnrichedAssemblyT1"
+  ]
 }
