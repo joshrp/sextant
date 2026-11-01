@@ -57,7 +57,7 @@ const terminalProducts = [
 type TerminalProductId = typeof terminalProducts[number];
 
 const ignoreRecipes = [
-  "MechPartsAssemblyT5Iron"
+  "MechPartsIronAssembly@AssemblyRoboticT2"
 ];
 
 function isTerminalProduct(id: TerminalProductId | string): id is TerminalProductId {

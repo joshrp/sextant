@@ -17,6 +17,7 @@ import { createGraphModel, solve } from "../factory/solver/solver";
 import type { Constraint, FactoryGoal, GraphModel, GraphScoringMethod, ManifoldOptions, Solution, SolutionStatus } from "../factory/solver/types";
 import * as reducers from "~/context/reducers/graphReducers";
 import { minify } from "../factory/importexport/importexport";
+import { currentRecipeDataVersion, migrateNodeRecipeIds, UNVERSIONED_RECIPE_DATA } from "../factory/recipeMigration";
 import type { IDB } from "~/context/idb";
 import type { FactoryFixture } from "../factory/fixtures";
 import type { ZoneModifiers } from "~/context/zoneModifiers";
@@ -118,6 +119,9 @@ export interface GraphStore extends GraphSolutionState, GraphStoreActions {
 
   /** Saved React Flow viewport (pan/zoom). Undefined means "auto-fit" (e.g. new or imported factories). */
   viewport?: Viewport;
+
+  /** Recipe data version the node recipe IDs belong to; absent in saves from before game 0.8.8. See recipeMigration.ts */
+  recipeDataVersion?: number;
 }
 
 // export type FactoryStore = UseBoundStore<StoreApi<GraphStore>>;
@@ -155,6 +159,7 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
       )
     )
   );
+  let recipesMigrated = false;
   const Graph = createStore<GraphStore>()(
     devtools(
       persist(
@@ -184,6 +189,8 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
           highlight: { mode: "none" },
 
           viewport: undefined,
+
+          recipeDataVersion: currentRecipeDataVersion(),
 
           addNode: (node) => {
             set({ nodes: [...get().nodes.concat(node)] }, false, "addNode");
@@ -499,6 +506,8 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
               nodes: newNodes,
               edges: newEdges,
               goals: newGoals,
+              // unminify has already migrated the imported recipe IDs
+              recipeDataVersion: currentRecipeDataVersion(),
             }, false, "importData");
 
             if (!options?.skipSolver) {
@@ -561,7 +570,15 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
               const str = await (await idb).get("factories", name);
 
               if (!str) return null;
-              const data = JSON.parse(str, hydration.reviver);
+              const data = JSON.parse(str, hydration.reviver) as StorageValue<GraphStore>;
+              // Recipe IDs are game data, not save format, so they're versioned separately
+              const nodes = data.state?.nodes;
+              if (nodes) {
+                const migrated = migrateNodeRecipeIds(nodes, data.state.recipeDataVersion ?? UNVERSIONED_RECIPE_DATA);
+                recipesMigrated = migrated.some((node, i) => node !== nodes[i]);
+                data.state.nodes = migrated;
+                data.state.recipeDataVersion = currentRecipeDataVersion();
+              }
               return data;
             },
             setItem: async (name, newValue: StorageValue<GraphStore>) => {
@@ -569,6 +586,10 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
               return (await idb).put("factories", str, name)
             },
             removeItem: () => { },
+          },
+          onRehydrateStorage: () => (state) => {
+            // The saved solver graph still has the old recipes, rebuild it and re-solve
+            if (state && recipesMigrated) state.graphUpdateAction();
           },
           migrate: (persistedState: unknown, currentVersion: number) => {
             if (!persistedState || !('id' in (persistedState as GraphStore))) {

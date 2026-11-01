@@ -19,8 +19,8 @@ describe('Game Data Utils', () => {
       expect(recipes.length).toBeGreaterThan(0);
       // IronOre is used as input in smelting and crushing recipes
       const recipeIds = recipes.map(r => r.id);
-      expect(recipeIds).toContain('IronOreCrushing' as RecipeId);
-      expect(recipeIds).toContain('IronSmeltingT1Coal' as RecipeId);
+      expect(recipeIds).toContain('IronOreCrushing@Crusher' as RecipeId);
+      expect(recipeIds).toContain('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId);
     });
 
     test('should find recipes that produce a product (output)', () => {
@@ -29,7 +29,7 @@ describe('Game Data Utils', () => {
       expect(recipes.length).toBeGreaterThan(0);
       // Flour is produced by wheat milling
       const recipeIds = recipes.map(r => r.id);
-      expect(recipeIds).toContain('WheatMilling' as RecipeId);
+      expect(recipeIds).toContain('WheatMilling@FoodMill' as RecipeId);
     });
 
     test('should find all recipes related to a product (both)', () => {
@@ -39,8 +39,8 @@ describe('Game Data Utils', () => {
       // Should include both input and output recipes
       const recipeIds = recipes.map(r => r.id);
       // IronOre is consumed (input)
-      expect(recipeIds).toContain('IronOreCrushing' as RecipeId);
-      expect(recipeIds).toContain('IronSmeltingT1Coal' as RecipeId);
+      expect(recipeIds).toContain('IronOreCrushing@Crusher' as RecipeId);
+      expect(recipeIds).toContain('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId);
     });
 
     test('should return empty array for non-existent product', () => {
@@ -62,7 +62,7 @@ describe('Game Data Utils', () => {
       const recipes = getProducerConsumerRecipes('Product_Woodchips' as ProductId, true);
 
       expect(recipes).toHaveLength(1);
-      expect(recipes[0].id).toBe('ShreddingWood' as RecipeId);
+      expect(recipes[0].id).toBe('ShreddingWood@Shredder' as RecipeId);
       expect(recipes.some(r => r.machine.isBalancer)).toBe(false);
     });
 
@@ -88,7 +88,7 @@ describe('Game Data Utils', () => {
       expect(recipes.some(r => r.machine.isBalancer)).toBe(false);
       // IronOre is consumed by smelting/crushing recipes.
       const recipeIds = recipes.map(r => r.id);
-      expect(recipeIds).toContain('IronSmeltingT1Coal' as RecipeId);
+      expect(recipeIds).toContain('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId);
     });
 
     test('should return empty array for non-existent product', () => {
@@ -107,8 +107,8 @@ describe('Game Data Utils', () => {
 
     // Gravel is produced by two tier variants of one recipe: RockCrushing on the
     // Crusher and RockCrushingT2 on the CrusherLarge — same tiersLink group.
-    const rockCrushing = () => recipe('RockCrushing');
-    const rockCrushingT2 = () => recipe('RockCrushingT2');
+    const rockCrushing = () => recipe('RockCrushing@Crusher');
+    const rockCrushingT2 = () => recipe('RockCrushing@CrusherLarge');
 
     test('precondition: the two Gravel tiers share a tiersLink', () => {
       expect(rockCrushing().tiersLink).toBeTruthy();
@@ -119,19 +119,19 @@ describe('Game Data Utils', () => {
 
     test('places directly when there is a single recipe with one variant', () => {
       // Woodchips has exactly one producer (Shredding wood).
-      const candidates = [recipe('ShreddingWood')];
-      expect(resolveGoalRecipe(candidates, new Set())).toBe('ShreddingWood' as RecipeId);
+      const candidates = [recipe('ShreddingWood@Shredder')];
+      expect(resolveGoalRecipe(candidates, new Set())).toBe('ShreddingWood@Shredder' as RecipeId);
     });
 
     test('reuses the tier whose machine is already in the graph', () => {
       const candidates = [rockCrushing(), rockCrushingT2()];
       // The larger crusher is already placed → pick the T2 tier.
       expect(resolveGoalRecipe(candidates, new Set(['CrusherLarge' as MachineId]))).toBe(
-        'RockCrushingT2' as RecipeId
+        'RockCrushing@CrusherLarge' as RecipeId
       );
       // The base crusher is already placed → pick the base tier.
       expect(resolveGoalRecipe(candidates, new Set(['Crusher' as MachineId]))).toBe(
-        'RockCrushing' as RecipeId
+        'RockCrushing@Crusher' as RecipeId
       );
     });
 
@@ -142,7 +142,7 @@ describe('Game Data Utils', () => {
 
     test('defers to the picker when there are several distinct recipes', () => {
       // Two unrelated recipes (different tiersLink) → the user must choose.
-      const candidates = [recipe('ShreddingWood'), rockCrushing()];
+      const candidates = [recipe('ShreddingWood@Shredder'), rockCrushing()];
       expect(resolveGoalRecipe(candidates, new Set())).toBeNull();
     });
 
@@ -163,7 +163,7 @@ describe('Game Data Utils', () => {
       
       // Should include wheat milling
       const recipeIds = recipes.map(r => r.id);
-      expect(recipeIds).toContain('WheatMilling' as RecipeId);
+      expect(recipeIds).toContain('WheatMilling@FoodMill' as RecipeId);
     });
 
     test('should find smelting furnace recipes', () => {
@@ -171,7 +171,7 @@ describe('Game Data Utils', () => {
       
       expect(recipes.length).toBeGreaterThan(0);
       const recipeIds = recipes.map(r => r.id);
-      expect(recipeIds).toContain('IronSmeltingT1Coal' as RecipeId);
+      expect(recipeIds).toContain('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId);
     });
 
     test('should return empty array for non-existent machine', () => {
@@ -192,7 +192,7 @@ describe('Game Data Utils', () => {
 
   describe('getRecipeInputs', () => {
     test('should return all input products for a recipe', () => {
-      const inputs = getRecipeInputs('IronSmeltingT1Coal' as RecipeId);
+      const inputs = getRecipeInputs('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId);
       
       expect(inputs.length).toBeGreaterThan(0);
       const inputIds = inputs.map(p => p.id);
@@ -214,7 +214,7 @@ describe('Game Data Utils', () => {
     });
 
     test('should return products, not recipe products', () => {
-      const inputs = getRecipeInputs('WheatMilling' as RecipeId);
+      const inputs = getRecipeInputs('WheatMilling@FoodMill' as RecipeId);
       
       expect(inputs.length).toBeGreaterThan(0);
       // Should return Product objects
@@ -228,7 +228,7 @@ describe('Game Data Utils', () => {
 
   describe('getRecipeOutputs', () => {
     test('should return all output products for a recipe', () => {
-      const outputs = getRecipeOutputs('WheatMilling' as RecipeId);
+      const outputs = getRecipeOutputs('WheatMilling@FoodMill' as RecipeId);
       
       expect(outputs.length).toBeGreaterThan(0);
       const outputIds = outputs.map(p => p.id);
@@ -238,7 +238,7 @@ describe('Game Data Utils', () => {
     });
 
     test('should include byproducts', () => {
-      const outputs = getRecipeOutputs('IronSmeltingT1Coal' as RecipeId);
+      const outputs = getRecipeOutputs('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId);
       
       expect(outputs.length).toBeGreaterThan(1);
       const outputIds = outputs.map(p => p.id);
@@ -254,7 +254,7 @@ describe('Game Data Utils', () => {
     });
 
     test('should return products, not recipe products', () => {
-      const outputs = getRecipeOutputs('WheatMilling' as RecipeId);
+      const outputs = getRecipeOutputs('WheatMilling@FoodMill' as RecipeId);
       
       expect(outputs.length).toBeGreaterThan(0);
       // Should return Product objects
@@ -269,7 +269,7 @@ describe('Game Data Utils', () => {
   describe('getRecipeDependencies', () => {
     test('should find direct dependencies', () => {
       // Iron smelting depends on recipes that produce iron ore and coal
-      const deps = getRecipeDependencies('IronSmeltingT1Coal' as RecipeId);
+      const deps = getRecipeDependencies('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId);
       
       expect(deps.length).toBeGreaterThan(0);
       // Should include recipes that produce IronOre or Coal
@@ -277,8 +277,8 @@ describe('Game Data Utils', () => {
     });
 
     test('should respect maxDepth parameter', () => {
-      const deps1 = getRecipeDependencies('IronSmeltingT1Coal' as RecipeId, 1);
-      const deps2 = getRecipeDependencies('IronSmeltingT1Coal' as RecipeId, 5);
+      const deps1 = getRecipeDependencies('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId, 1);
+      const deps2 = getRecipeDependencies('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId, 5);
       
       // Deeper depth should potentially find more dependencies
       expect(Array.isArray(deps1)).toBe(true);
@@ -296,14 +296,14 @@ describe('Game Data Utils', () => {
     test('should prevent infinite loops with circular dependencies', () => {
       // Many recipes can have circular dependencies in the game
       // The function should handle this gracefully
-      const deps = getRecipeDependencies('WheatMilling' as RecipeId, 10);
+      const deps = getRecipeDependencies('WheatMilling@FoodMill' as RecipeId, 10);
       
       expect(Array.isArray(deps)).toBe(true);
       // Should not hang or stack overflow
     });
 
     test('should stop at maxDepth 0', () => {
-      const deps = getRecipeDependencies('IronSmeltingT1Coal' as RecipeId, 0);
+      const deps = getRecipeDependencies('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId, 0);
       expect(deps).toEqual([]);
     });
 
@@ -314,15 +314,14 @@ describe('Game Data Utils', () => {
   });
 
   describe('findRecipes', () => {
-    test('should find recipes by name query', () => {
+    test('should find recipes by id query', () => {
       const recipes = findRecipes('iron');
       
       expect(recipes.length).toBeGreaterThan(0);
-      // Results should contain recipes with "iron" in the name
+      // Results should contain recipes with "iron" in the id
       recipes.forEach(recipe => {
-        const hasIronInName = recipe.name.toLowerCase().includes('iron') ||
-                             recipe.id.toLowerCase().includes('iron');
-        expect(hasIronInName).toBe(true);
+        const hasIronInId = recipe.id.toLowerCase().includes('iron');
+        expect(hasIronInId).toBe(true);
       });
     });
 
@@ -353,9 +352,8 @@ describe('Game Data Utils', () => {
       expect(recipes.length).toBeGreaterThan(0);
       recipes.forEach(recipe => {
         expect(recipe.machine.id).toBe('SmeltingFurnaceT1');
-        const hasSmeltingInName = recipe.name.toLowerCase().includes('smelting') ||
-                                  recipe.id.toLowerCase().includes('smelting');
-        expect(hasSmeltingInName).toBe(true);
+        const hasSmeltingInId = recipe.id.toLowerCase().includes('smelting');
+        expect(hasSmeltingInId).toBe(true);
       });
     });
 
@@ -407,7 +405,7 @@ describe('Game Data Utils', () => {
 
     test('should get dependencies in under 50ms', () => {
       const start = performance.now();
-      getRecipeDependencies('IronSmeltingT1Coal' as RecipeId, 10);
+      getRecipeDependencies('IronSmeltingT1Coal@SmeltingFurnaceT1' as RecipeId, 10);
       const end = performance.now();
       
       expect(end - start).toBeLessThan(50);

@@ -17,13 +17,13 @@ export const basicGraphState: GraphSolutionState = {
       id: "node-1",
       type: "recipe-node",
       position: { x: 0, y: 0 },
-      data: { type: "recipe" as const, recipeId: "SteamLpCondensation" as RecipeId, ltr: true },
+      data: { type: "recipe" as const, recipeId: "SteamLpCondensation@CoolingTowerT1" as RecipeId, ltr: true },
     },
     {
       id: "node-2",
       type: "recipe-node",
       position: { x: 200, y: 0 },
-      data: { type: "recipe" as const, recipeId: "AcidMixMixingT2" as RecipeId, ltr: true },
+      data: { type: "recipe" as const, recipeId: "AcidMixMixing@IndustrialMixerT2" as RecipeId, ltr: true },
     },
   ] as CustomNodeType[],
   edges: [

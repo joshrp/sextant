@@ -1,4 +1,4 @@
-{"game_version":"0.8.0.0","products":[{
+{"game_version":"0.8.8.0","products":[{
 "id":"Product_Virtual_Electricity","name":"Electricity","icon":"Electricity","type":"VirtualProductProto","icon_path":"Assets/Base/Products/Icons/Electricity.svg","unit":"{0} kW"
 }
 ,{
@@ -125,7 +125,7 @@
 "id":"Product_MoltenCopper","name":"Molten copper","icon":"Moltencopper","type":"MoltenProductProto","icon_path":"Assets/Base/Products/Icons/CopperMolten.svg","unit":""
 }
 ,{
-"id":"Product_ImpureCopper","name":"Impure copper","icon":"Impurecopper","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/CopperImpure.svg","unit":""
+"id":"Product_ImpureCopper","name":"Impure copper","icon":"Impurecopper","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/ImpureCopper.svg","unit":""
 }
 ,{
 "id":"Product_Copper","name":"Copper","icon":"Copper","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Copper.svg","unit":""
@@ -182,7 +182,7 @@
 "id":"Product_MoltenTitaniumAlloy","name":"Molten titanium alloy","icon":"Moltentitaniumalloy","type":"MoltenProductProto","icon_path":"Assets/Base/Products/Icons/TitaniumAlloyMolten.svg","unit":""
 }
 ,{
-"id":"Product_TitaniumAlloy","name":"Titanium alloy","icon":"Titaniumalloy","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Titanium.svg","unit":""
+"id":"Product_TitaniumAlloy","name":"Titanium alloy","icon":"Titaniumalloy","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/TitaniumAlloy.svg","unit":""
 }
 ,{
 "id":"Product_GoldOre","name":"Gold ore","icon":"Goldore","type":"LooseProductProto","icon_path":"Assets/Base/Products/Icons/GoldOre.svg","unit":""
@@ -197,10 +197,10 @@
 "id":"Product_GoldOreConcentrate","name":"Gold ore concentrate","icon":"Goldoreconcentrate","type":"LooseProductProto","icon_path":"Assets/Base/Products/Icons/GoldOreConcentrate.svg","unit":""
 }
 ,{
-"id":"Product_Gold","name":"Gold","icon":"Gold","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Gold.svg","unit":""
+"id":"Product_GoldScrap","name":"Gold scrap","icon":"Goldscrap","type":"LooseProductProto","icon_path":"Assets/Base/Products/Icons/GoldScrap.svg","unit":""
 }
 ,{
-"id":"Product_GoldScrap","name":"Gold scrap","icon":"Goldscrap","type":"LooseProductProto","icon_path":"Assets/Base/Products/Icons/GoldScrap.svg","unit":""
+"id":"Product_Gold","name":"Gold","icon":"Gold","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Gold.svg","unit":""
 }
 ,{
 "id":"Product_GoldScrapPressed","name":"Gold scrap pressed","icon":"Goldscrappressed","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/GoldScrapPressed.svg","unit":""
@@ -213,6 +213,9 @@
 }
 ,{
 "id":"Product_BrokenGlass","name":"Broken glass","icon":"Brokenglass","type":"LooseProductProto","icon_path":"Assets/Base/Products/Icons/BrokenGlass.svg","unit":""
+}
+,{
+"id":"Product_BrokenGlassPressed","name":"Broken glass pressed","icon":"Brokenglasspressed","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/BrokenGlassPressed.svg","unit":""
 }
 ,{
 "id":"Product_Glass","name":"Glass","icon":"Glass","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Glass.svg","unit":""
@@ -230,13 +233,13 @@
 "id":"Product_Yellowcake","name":"Yellowcake","icon":"Yellowcake","type":"LooseProductProto","icon_path":"Assets/Base/Products/Icons/YellowCake.svg","unit":""
 }
 ,{
-"id":"Product_UraniumEnriched","name":"Enriched uranium (4%)","icon":"Enricheduranium4%","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/UraniumEnriched4Perc.svg","unit":""
+"id":"Product_UraniumEnriched","name":"Enriched uranium (4%)","icon":"Enricheduranium4%","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/UraniumEnriched.svg","unit":""
 }
 ,{
-"id":"Product_UraniumEnriched20","name":"Enriched uranium (20%)","icon":"Enricheduranium20%","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/UraniumEnriched20Perc.svg","unit":""
+"id":"Product_UraniumEnriched20","name":"Enriched uranium (20%)","icon":"Enricheduranium20%","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/UraniumEnriched20.svg","unit":""
 }
 ,{
-"id":"Product_UraniumReprocessed","name":"Reprocessed uranium (1%)","icon":"Reprocesseduranium1%","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/ReprocessedUranium.svg","unit":""
+"id":"Product_UraniumReprocessed","name":"Reprocessed uranium (1%)","icon":"Reprocesseduranium1%","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/UraniumReprocessed.svg","unit":""
 }
 ,{
 "id":"Product_Plutonium","name":"Plutonium","icon":"Plutonium","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Plutonium.svg","unit":""
@@ -284,10 +287,10 @@
 "id":"Product_MoltenSilicon","name":"Molten silicon","icon":"Moltensilicon","type":"MoltenProductProto","icon_path":"Assets/Base/Products/Icons/SiliconMolten.svg","unit":""
 }
 ,{
-"id":"Product_PolySilicon","name":"Silicon (poly)","icon":"Siliconpoly","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Silicon.svg","unit":""
+"id":"Product_PolySilicon","name":"Silicon (poly)","icon":"Siliconpoly","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/PolySilicon.svg","unit":""
 }
 ,{
-"id":"Product_SiliconWafer","name":"Silicon wafer","icon":"Siliconwafer","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MonoWafer.svg","unit":""
+"id":"Product_SiliconWafer","name":"Silicon wafer","icon":"Siliconwafer","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/SiliconWafer.svg","unit":""
 }
 ,{
 "id":"Product_Water","name":"Water","icon":"Water","type":"FluidProductProto","icon_path":"Assets/Base/Products/Icons/Water.svg","color":"(121, 148, 176, 255)","unit":""
@@ -335,10 +338,13 @@
 "id":"Product_Exhaust","name":"Exhaust","icon":"Exhaust","type":"FluidProductProto","icon_path":"Assets/Base/Products/Icons/Exhaust.svg","color":"(102, 102, 102, 255)","unit":""
 }
 ,{
-"id":"Product_Recyclables","name":"Recyclables","icon":"Recyclables","type":"LooseProductProto","icon_path":"Assets/Base/Products/Icons/MetalScrap128.png","unit":""
+"id":"Product_Recyclables","name":"Recyclables","icon":"Recyclables","type":"LooseProductProto","icon_path":"Assets/Base/Products/Icons/Recyclables.svg","unit":""
 }
 ,{
 "id":"Product_RecyclablesPressed","name":"Recyclables pressed","icon":"Recyclablespressed","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/RecyclablesPressed.svg","unit":""
+}
+,{
+"id":"Product_MixedMinedMaterial","name":"Mixed mined material","icon":"Mixedminedmaterial","type":"LooseProductProto","icon_path":"Assets/Base/Products/Icons/MixedMinedMaterial.svg","unit":""
 }
 ,{
 "id":"Product_CrudeOil","name":"Crude oil","icon":"Crudeoil","type":"FluidProductProto","icon_path":"Assets/Base/Products/Icons/CrudeOil.svg","color":"(63, 63, 63, 255)","unit":""
@@ -413,7 +419,7 @@
 "id":"Product_Vegetables","name":"Vegetables","icon":"Vegetables","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Vegetables.svg","unit":""
 }
 ,{
-"id":"Product_Fruit","name":"Fruit","icon":"Fruit","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Fruits.svg","unit":""
+"id":"Product_Fruit","name":"Fruit","icon":"Fruit","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Fruit.svg","unit":""
 }
 ,{
 "id":"Product_Poppy","name":"Poppy","icon":"Poppy","type":"LooseProductProto","icon_path":"Assets/Base/Products/Icons/Poppy.svg","unit":""
@@ -488,7 +494,7 @@
 "id":"Product_ImportedGoods","name":"Imported goods","icon":"Importedgoods","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/ImportedGoods.svg","unit":""
 }
 ,{
-"id":"Product_Antibiotics","name":"Antibiotics","icon":"Antibiotics","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Penicillin.svg","unit":""
+"id":"Product_Antibiotics","name":"Antibiotics","icon":"Antibiotics","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Antibiotics.svg","unit":""
 }
 ,{
 "id":"Product_Disinfectant","name":"Disinfectant","icon":"Disinfectant","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Disinfectant.svg","unit":""
@@ -515,13 +521,13 @@
 "id":"Product_Cement","name":"Cement","icon":"Cement","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Cement.svg","unit":""
 }
 ,{
-"id":"Product_ConcreteSlab","name":"Concrete slab","icon":"Concreteslab","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Concrete.svg","unit":""
+"id":"Product_ConcreteSlab","name":"Concrete slab","icon":"Concreteslab","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/ConcreteSlab.svg","unit":""
 }
 ,{
 "id":"Product_Bricks","name":"Bricks","icon":"Bricks","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Bricks.svg","unit":""
 }
 ,{
-"id":"Product_ConstructionParts","name":"Construction Parts","icon":"ConstructionParts","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/ConstructionParts1.svg","unit":""
+"id":"Product_ConstructionParts","name":"Construction Parts","icon":"ConstructionParts","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/ConstructionParts.svg","unit":""
 }
 ,{
 "id":"Product_ConstructionParts2","name":"Construction Parts II","icon":"ConstructionParts2","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/ConstructionParts2.svg","unit":""
@@ -536,7 +542,7 @@
 "id":"Product_MechanicalParts","name":"Mechanical Parts","icon":"MechanicalParts","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MechanicalParts.svg","unit":""
 }
 ,{
-"id":"Product_VehicleParts","name":"Vehicle Parts","icon":"VehicleParts","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/VehicleParts1.svg","unit":""
+"id":"Product_VehicleParts","name":"Vehicle Parts","icon":"VehicleParts","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/VehicleParts.svg","unit":""
 }
 ,{
 "id":"Product_VehicleParts2","name":"Vehicle Parts II","icon":"VehicleParts2","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/VehicleParts2.svg","unit":""
@@ -545,7 +551,7 @@
 "id":"Product_VehicleParts3","name":"Vehicle Parts III","icon":"VehicleParts3","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/VehicleParts3.svg","unit":""
 }
 ,{
-"id":"Product_LabEquipment","name":"Lab Equipment","icon":"LabEquipment","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/LabEquipment1.svg","unit":""
+"id":"Product_LabEquipment","name":"Lab Equipment","icon":"LabEquipment","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/LabEquipment.svg","unit":""
 }
 ,{
 "id":"Product_LabEquipment2","name":"Lab Equipment II","icon":"LabEquipment2","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/LabEquipment2.svg","unit":""
@@ -563,7 +569,7 @@
 "id":"Product_OfficeSupplies","name":"Office Supplies","icon":"OfficeSupplies","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/OfficeSupplies.svg","unit":""
 }
 ,{
-"id":"Product_Electronics","name":"Electronics","icon":"Electronics","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Electronics1.svg","unit":""
+"id":"Product_Electronics","name":"Electronics","icon":"Electronics","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Electronics.svg","unit":""
 }
 ,{
 "id":"Product_PCB","name":"PCB","icon":"PCB","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/PCB.svg","unit":""
@@ -581,42 +587,6 @@
 "id":"Product_Server","name":"Server","icon":"Server","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Server.svg","unit":""
 }
 ,{
-"id":"Product_Microchips","name":"Microchips","icon":"Microchips","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Microchip.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage1A","name":"Microchips stage 1 a","icon":"Microchipsstage1a","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer1A.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage1B","name":"Microchips stage 1 b","icon":"Microchipsstage1b","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer1B.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage1C","name":"Microchips stage 1 c","icon":"Microchipsstage1c","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer1C.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage2A","name":"Microchips stage 2 a","icon":"Microchipsstage2a","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer2A.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage2B","name":"Microchips stage 2 b","icon":"Microchipsstage2b","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer2B.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage2C","name":"Microchips stage 2 c","icon":"Microchipsstage2c","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer2C.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage3A","name":"Microchips stage 3 a","icon":"Microchipsstage3a","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer3A.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage3B","name":"Microchips stage 3 b","icon":"Microchipsstage3b","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer3B.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage3C","name":"Microchips stage 3 c","icon":"Microchipsstage3c","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer3C.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage4A","name":"Microchips stage 4 a","icon":"Microchipsstage4a","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer4A.svg","unit":""
-}
-,{
-"id":"Product_MicrochipsStage4B","name":"Microchips stage 4 b","icon":"Microchipsstage4b","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipWafer4B.svg","unit":""
-}
-,{
 "id":"Product_Diamond","name":"Diamond","icon":"Diamond","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Diamond.svg","unit":""
 }
 ,{
@@ -629,6 +599,42 @@
 "id":"Product_Lens","name":"Lens","icon":"Lens","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Lens.svg","unit":""
 }
 ,{
+"id":"Product_Microchips","name":"Microchips","icon":"Microchips","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/Microchips.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage1A","name":"Microchips stage 1 a","icon":"Microchipsstage1a","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage1A.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage1B","name":"Microchips stage 1 b","icon":"Microchipsstage1b","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage1B.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage1C","name":"Microchips stage 1 c","icon":"Microchipsstage1c","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage1C.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage2A","name":"Microchips stage 2 a","icon":"Microchipsstage2a","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage2A.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage2B","name":"Microchips stage 2 b","icon":"Microchipsstage2b","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage2B.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage2C","name":"Microchips stage 2 c","icon":"Microchipsstage2c","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage2C.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage3A","name":"Microchips stage 3 a","icon":"Microchipsstage3a","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage3A.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage3B","name":"Microchips stage 3 b","icon":"Microchipsstage3b","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage3B.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage3C","name":"Microchips stage 3 c","icon":"Microchipsstage3c","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage3C.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage4A","name":"Microchips stage 4 a","icon":"Microchipsstage4a","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage4A.svg","unit":""
+}
+,{
+"id":"Product_MicrochipsStage4B","name":"Microchips stage 4 b","icon":"Microchipsstage4b","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/MicrochipsStage4B.svg","unit":""
+}
+,{
 "id":"Product_SolarCell","name":"Solar cell","icon":"Solarcell","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/SolarCell.svg","unit":""
 }
 ,{
@@ -638,10 +644,10 @@
 "id":"Product_CompositePanel","name":"Composite panel","icon":"Compositepanel","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/CompositePanel.svg","unit":""
 }
 ,{
-"id":"Product_CompositeBodyBasic","name":"Composite core basic","icon":"Compositecorebasic","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/CompositeCore1.svg","unit":""
+"id":"Product_CompositeCore","name":"Composite core","icon":"Compositecore","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/CompositeCore.svg","unit":""
 }
 ,{
-"id":"Product_CompositeCore","name":"Composite core","icon":"Compositecore","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/CompositeCore2.svg","unit":""
+"id":"Product_CompositeBodyBasic","name":"Composite core basic","icon":"Compositecorebasic","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/CompositeBodyBasic.svg","unit":""
 }
 ,{
 "id":"Product_ChemicalFuel","name":"Chemical fuel","icon":"Chemicalfuel","type":"CountableProductProto","icon_path":"Assets/Base/Products/Icons/ChemicalFuel.svg","unit":""

@@ -31,7 +31,7 @@ describe('GraphStore Reducers', () => {
       // Node data should be updated
       expect(asRecipe(result.nodes[0]).data.ltr).toBe(false);
       // Other node data should be preserved
-      expect(asRecipe(result.nodes[0]).data.recipeId).toBe('SteamLpCondensation');
+      expect(asRecipe(result.nodes[0]).data.recipeId).toBe('SteamLpCondensation@CoolingTowerT1');
       // State should be immutable (new object)
       expect(result).not.toBe(basicGraphState);
       expect(result.nodes).not.toBe(basicGraphState.nodes);
@@ -45,7 +45,7 @@ describe('GraphStore Reducers', () => {
       });
 
       expect(asRecipe(result.nodes[0]).data.solution).toEqual({ solved: true, runCount: 5 });
-      expect(asRecipe(result.nodes[0]).data.recipeId).toBe('SteamLpCondensation');
+      expect(asRecipe(result.nodes[0]).data.recipeId).toBe('SteamLpCondensation@CoolingTowerT1');
       expect(asRecipe(result.nodes[0]).data.ltr).toBe(true);
     });
 

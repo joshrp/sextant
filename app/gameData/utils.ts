@@ -199,12 +199,11 @@ export function findRecipes(
     results = results.filter(r => r.machine.category_id === filters.category);
   }
   
-  // Apply text search on recipe name
+  // Apply text search on recipe id
   const trimmedQuery = query.trim();
   if (trimmedQuery !== '') {
     const lowerQuery = trimmedQuery.toLowerCase();
     results = results.filter(r => 
-      r.name.toLowerCase().includes(lowerQuery) ||
       r.id.toLowerCase().includes(lowerQuery)
     );
   }

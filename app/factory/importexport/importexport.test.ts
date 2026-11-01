@@ -8,9 +8,13 @@ import testExports from "./testExports.json";
 import {
   default as FactoryStore,
   type GraphCoreData,
+  type GraphImportData,
 } from "../../context/store";
 import { openDB } from "idb";
-import { setDebugSolver } from "../solver/solver";
+import { createGraphModel, setDebugSolver } from "../solver/solver";
+import { oldSaveNodes } from "../../test/fixtures/oldSave";
+import { getIdb as getZoneIdb } from "~/context/idb";
+import { currentRecipeDataVersion, UNVERSIONED_RECIPE_DATA } from "../recipeMigration";
 import type { RecipeId, ProductId } from "../graph/loadJsonData";
 import { DEFAULT_ZONE_MODIFIERS } from "~/context/zoneModifiers";
 
@@ -81,8 +85,8 @@ describe("Import Export", () => {
         store.Graph.getState(),
         "zone-power-generation-steam",
       );
-      // Exported format should be V5 now (with node options support)
-      expect(newExport[0]).toBe(5);
+      // Exported format should be V6 now (with the recipe data version)
+      expect(newExport[0]).toBe(6);
 
       // Verify round-trip: compress, decompress, unminify should preserve data
       const recompressed = await imex.compress(newExport);
@@ -262,7 +266,7 @@ describe("Import Export", () => {
             position: { x: 100, y: 200 },
             data: {
               type: "recipe",
-              recipeId: "PowerGeneratorT2" as RecipeId,
+              recipeId: "PowerGeneratorT2@PowerGeneratorT2" as RecipeId,
               ltr: true,
             },
           },
@@ -278,7 +282,7 @@ describe("Import Export", () => {
       };
 
       const minified = imex.minify(testData, "test-zone");
-      expect(minified[0]).toBe(5); // V5 format
+      expect(minified[0]).toBe(6); // V6 format
       expect(minified[4]).toHaveLength(2);
 
       // Compress, decompress, unminify
@@ -340,7 +344,7 @@ describe("Import Export", () => {
             position: { x: 100, y: 200 },
             data: {
               type: "settlement",
-              recipeId: "DesalinationFromDepleted" as RecipeId,
+              recipeId: "DesalinationFromDepleted@ThermalDesalinator" as RecipeId,
               ltr: true,
               options: {
                 inputs: {
@@ -359,7 +363,7 @@ describe("Import Export", () => {
       };
 
       const minified = imex.minify(testData, "test-zone");
-      expect(minified[0]).toBe(5);
+      expect(minified[0]).toBe(6);
 
       // The 8th element of the recipe node tuple should be the options
       const nodeTuple = minified[4][0];
@@ -396,7 +400,7 @@ describe("Import Export", () => {
             position: { x: 0, y: 0 },
             data: {
               type: "recipe",
-              recipeId: "PowerGeneratorT2" as RecipeId,
+              recipeId: "PowerGeneratorT2@PowerGeneratorT2" as RecipeId,
               ltr: true,
               options: { useRecycling: false },
             },
@@ -407,7 +411,7 @@ describe("Import Export", () => {
       };
 
       const minified = imex.minify(testData, "zone");
-      expect(minified[0]).toBe(5);
+      expect(minified[0]).toBe(6);
 
       // The 8th element should be an options object
       const nodeTuple = minified[4][0];
@@ -434,7 +438,7 @@ describe("Import Export", () => {
             position: { x: 0, y: 0 },
             data: {
               type: "recipe",
-              recipeId: "PowerGeneratorT2" as RecipeId,
+              recipeId: "PowerGeneratorT2@PowerGeneratorT2" as RecipeId,
               ltr: true,
             },
           },
@@ -458,7 +462,7 @@ describe("Import Export", () => {
             position: { x: 0, y: 0 },
             data: {
               type: "balancer",
-              recipeId: "DesalinationFromDepleted" as RecipeId,
+              recipeId: "DesalinationFromDepleted@ThermalDesalinator" as RecipeId,
               ltr: false,
             },
           },
@@ -493,7 +497,7 @@ describe("Import Export", () => {
       };
 
       const minified = imex.minify(testData, "zone");
-      expect(minified[0]).toBe(5);
+      expect(minified[0]).toBe(6);
 
       // Data type code should be "t" for thermal-storage (not "r" for recipe)
       const nodeTuple = minified[4][0];
@@ -563,7 +567,7 @@ describe("Import Export", () => {
             position: { x: 0, y: 0 },
             data: {
               type: "settlement",
-              recipeId: "DesalinationFromDepleted" as RecipeId,
+              recipeId: "DesalinationFromDepleted@ThermalDesalinator" as RecipeId,
               ltr: true,
               options: {
                 inputs: { ["Product_Water" as ProductId]: false },
@@ -577,7 +581,7 @@ describe("Import Export", () => {
             position: { x: 100, y: 0 },
             data: {
               type: "recipe",
-              recipeId: "PowerGeneratorT2" as RecipeId,
+              recipeId: "PowerGeneratorT2@PowerGeneratorT2" as RecipeId,
               ltr: true,
               options: { useRecycling: false },
             },
@@ -588,7 +592,7 @@ describe("Import Export", () => {
             position: { x: 200, y: 0 },
             data: {
               type: "balancer",
-              recipeId: "DesalinationFromDepleted" as RecipeId,
+              recipeId: "DesalinationFromDepleted@ThermalDesalinator" as RecipeId,
               ltr: false,
             },
           },
@@ -931,7 +935,7 @@ describe("Import Export", () => {
     // breaking custom views (settlement options, thermal-storage loss slider,
     // space-station level display, etc.).
     test.each([
-      ["recipe", "PowerGeneratorT2"],
+      ["recipe", "PowerGeneratorT2@PowerGeneratorT2"],
       ["launch", "Launch_SpaceStationParts1_T1"],
       ["space-station", "SpaceStation_Recipe"],
       ["thermal-storage", "ThermalStorage_Product_SteamLP"],
@@ -1007,6 +1011,48 @@ describe("Import Export", () => {
     });
   });
 });
+
+describe("Importing saves with old recipe IDs", () => {
+  const factory = (nodes: GraphCoreData["nodes"]): GraphCoreData => ({ name: "Old save", nodes, edges: [], goals: [] });
+  // V5 is V6 without the recipe data version on the end
+  const asV5 = (min: imex.MinifiedStateV6) => [5, ...min.slice(1, 7)];
+  const withDataVersion = (min: imex.MinifiedStateV6, version: number) => [...min.slice(0, 7), version];
+  const recipeIds = (data: GraphImportData) => data.nodes.map(n => n.type === "recipe-node" && n.data.recipeId);
+
+  test("V5 export migrates each kind of recipe ID change", async () => {
+    const restored = imex.unminify(asV5(imex.minify(factory(oldSaveNodes.map(({ node }) => node)), "zone")));
+
+    expect(restored.nodes.map(n => n.id)).toEqual(oldSaveNodes.map(({ node }) => node.id));
+    expect(recipeIds(restored)).toEqual(oldSaveNodes.map(({ expected }) => expected));
+
+    // Import the way the app does, which fills in defaults such as settlement options
+    const store = FactoryStore(getZoneIdb("old-save-import")!, { id: "old-save-import", name: "Old save" }, () => DEFAULT_ZONE_MODIFIERS);
+    await store.Graph.getState().importData(restored, { skipSolver: true });
+    const { nodes, edges } = store.Graph.getState();
+    expect(() => createGraphModel(nodes, edges, DEFAULT_ZONE_MODIFIERS)).not.toThrow();
+  });
+
+  test("V6 export stamps the current recipe data version and isn't migrated again", () => {
+    const current = oldSaveNodes.map(({ node, expected }) => ({ ...node, data: { ...node.data, recipeId: expected } }));
+    const min = imex.minify(factory(current), "zone");
+
+    expect(min[7]).toBe(currentRecipeDataVersion());
+    expect(recipeIds(imex.unminify(min))).toEqual(oldSaveNodes.map(({ expected }) => expected));
+  });
+
+  test("V6 export only migrates through data updates newer than its own", () => {
+    // An old ID in a save stamped with the current version is not the old recipe, so it isn't remapped
+    const min = imex.minify(factory([oldSaveNodes[0].node]), "zone");
+    expect(() => imex.unminify(withDataVersion(min, currentRecipeDataVersion()))).toThrow("Unknown recipeId in node: " + oldSaveNodes[0].node.data.recipeId);
+    expect(recipeIds(imex.unminify(withDataVersion(min, UNVERSIONED_RECIPE_DATA)))).toEqual([oldSaveNodes[0].expected]);
+  });
+
+  test("V6 export from a newer calculator is refused", () => {
+    const min = imex.minify(factory([]), "zone");
+    expect(() => imex.unminify(withDataVersion(min, currentRecipeDataVersion() + 1))).toThrow(/newer/);
+  });
+});
+
 
 const getIdb = () => {
   return openDB("TestFake_ImportExport", 1, {

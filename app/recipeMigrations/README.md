@@ -1,0 +1,28 @@
+# Recipe data versions
+
+Saved factories store recipe IDs. When a game update removes or renames recipes, old saves still have the old IDs, so each such update gets a recipe data version: a `v<N>.json` file in this folder mapping old IDs to new ones.
+
+- Saves record the version they were made with: `recipeDataVersion` on factories saved in the browser, and the last element of a V6+ export string. Saves without one are version 0.
+- On load, every version newer than the save is applied in order (`app/factory/recipeMigration.ts`). A save several updates old is walked through all of them, and an ID that a later update brings back isn't mistaken for the old recipe.
+- Only node `recipeId`s change. Node IDs stay the same, React Flow and edges depend on them.
+
+## Adding a version
+
+`npm run formatData` compares the existing `app/gameData.ts` with the new data before overwriting it. If any recipe moved, it writes the next `v<N>.json` and adds an entry below. Then:
+
+1. Replace the entry's TODO with what the game update changed.
+2. Check anything listed as matched by products. That match is a fallback for recipes the game gave no mapping for.
+3. Commit the version file, this log and `gameData.ts` together. Regenerating from data that's already partly updated gives an incomplete version.
+
+Each recipe can only map to a recipe on the same machine, so a factory never quietly changes machines.
+
+## v1: game 0.8.8.0 (2026-11-01)
+
+Game update 4.3 shares one recipe ID across machine tiers (`CpAssemblyT1`…`T5` became `CpAssembly`, `BrineMakingHeated` became `BrineMaking`), with each machine keeping its own duration and quantities. Recipe IDs from the machines data are now `<game recipe ID>@<machine>`, e.g. `CpAssembly@AssemblyManual`. This replaces the old `_1`/`_2` de-duplication suffixes, which depended on file order.
+
+The game's own old → new map is in `data/raw/recipe_migrations.json`; the machine comes from the 0.8.0 `gameData.ts`.
+
+- File: `v1.json`, 599 recipes remapped, including every machine recipe since all IDs gained the machine. Recipes we add ourselves (balancers, contracts, launches, thermal storage, space station) are unchanged.
+- Matched by products, check by hand: `RocketAssemblyT1`, `RocketAssemblyT2`. These were made-up recipes and are now the game's real rocket recipes on the same depot (`RocketAssemblyDepot-TestingRocketT0Transporter@RocketAssemblyDepot`, `RocketAssemblyDepot-CargoRocketT2Transporter@RocketAssemblyDepot`). The game's build times are 240 s and 360 s, so factories need more depots than before.
+- Removed with no replacement, saves using them won't load: `UraniumEnrichedAssemblyT1`.
+- Saves from before this version have no recipe data version. Export format V6 was added to carry it.

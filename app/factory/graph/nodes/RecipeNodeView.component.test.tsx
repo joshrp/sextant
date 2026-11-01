@@ -46,14 +46,14 @@ const renderWithReactFlow = (ui: React.ReactElement) => {
 describe('RecipeNodeView Component', () => {
   describe('Basic Rendering', () => {
     it('renders recipe machine name', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId);
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId);
       renderWithReactFlow(<RecipeNodeView {...props} />);
 
       expect(screen.getByText(/Power generator/i)).toBeInTheDocument();
     });
 
     it('renders run count', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, { solution: { runCount: 5.5, solved: true } });
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { solution: { runCount: 5.5, solved: true } });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const runCountDisplay = container.querySelector('.w-full.my-1.text-2xl');
@@ -63,7 +63,7 @@ describe('RecipeNodeView Component', () => {
 
   describe('Layout Orientation', () => {
     it('renders in ltr mode', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, { ltr: true });
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { ltr: true });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const flipIcon = container.querySelector('[title="Flip Direction"] svg');
@@ -75,7 +75,7 @@ describe('RecipeNodeView Component', () => {
     });
 
     it('renders in rtl mode', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, { ltr: false });
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { ltr: false });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const flipIcon = container.querySelector('[title="Flip Direction"] svg');
@@ -90,7 +90,7 @@ describe('RecipeNodeView Component', () => {
     it('calls onFlip when flip button is clicked', async () => {
       const user = userEvent.setup();
       const onFlip = vi.fn();
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, { onFlip });
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { onFlip });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const flipButton = container.querySelector('[title="Flip Direction"]') as HTMLElement;
@@ -102,7 +102,7 @@ describe('RecipeNodeView Component', () => {
     it('calls onRemove when remove button is clicked', async () => {
       const user = userEvent.setup();
       const onRemove = vi.fn();
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, { onRemove });
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { onRemove });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const buttons = container.querySelectorAll('button');
@@ -118,7 +118,7 @@ describe('RecipeNodeView Component', () => {
 
   describe('Solution States', () => {
     it('displays default run count without solution', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, {
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, {
         solution: { solved: false }
       });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
@@ -128,7 +128,7 @@ describe('RecipeNodeView Component', () => {
     });
 
     it('displays solution run count when provided', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, {
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, {
         solution: { solved: true, runCount: 5.5 }
       });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
@@ -138,7 +138,7 @@ describe('RecipeNodeView Component', () => {
     });
 
     it('displays high precision for low run counts', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, { solution: { solved: true, runCount: 2.567442 } });
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { solution: { solved: true, runCount: 2.567442 } });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const runCountDisplay = container.querySelector('.w-full.my-1.text-2xl');
@@ -147,7 +147,7 @@ describe('RecipeNodeView Component', () => {
     });
 
     it('displays low precision for high run counts', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, { solution: { solved: true, runCount: 15.567888 } });
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { solution: { solved: true, runCount: 15.567888 } });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const runCountDisplay = container.querySelector('.w-full.my-1.text-2xl');
@@ -158,7 +158,7 @@ describe('RecipeNodeView Component', () => {
 
   describe('Infrastructure Display', () => {
     it('renders all infrastructure icons', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId);
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId);
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const infraBar = container.querySelector('.recipe-node-infra-bar');
@@ -169,7 +169,7 @@ describe('RecipeNodeView Component', () => {
     });
 
     it('displays basic infrastructure consumption', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId);
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId);
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const electricityIcon = container.querySelector('[title="Electricity"]');
@@ -195,7 +195,7 @@ describe('RecipeNodeView Component', () => {
 
   describe('Product Handles', () => {
     it('renders input handles on left side when ltr', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, { ltr: true });
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { ltr: true });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const inputsList = container.querySelector('.recipe-inputs');
@@ -204,7 +204,7 @@ describe('RecipeNodeView Component', () => {
     });
 
     it('renders output handles on right side when ltr', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, { ltr: true });
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { ltr: true });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const outputsList = container.querySelector('.recipe-outputs');
@@ -213,7 +213,7 @@ describe('RecipeNodeView Component', () => {
     });
 
     it('swaps input/output sides when rtl', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, { ltr: false });
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { ltr: false });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       const inputsList = container.querySelector('.recipe-inputs');
@@ -225,7 +225,7 @@ describe('RecipeNodeView Component', () => {
     });
 
     it('displays product quantities with solution', () => {
-      const props = getRecipeProps('PowerGeneratorT2' as RecipeId, {
+      const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, {
         solution: { solved: true, runCount: 2.5 }
       });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
@@ -238,21 +238,21 @@ describe('RecipeNodeView Component', () => {
 
   describe('Different Recipe Types', () => {
     it('renders TurbineHighPressT2 correctly', () => {
-      const props = getRecipeProps('TurbineHighPressT2' as RecipeId);
+      const props = getRecipeProps('TurbineHighPressT2@TurbineHighPressT2' as RecipeId);
       renderWithReactFlow(<RecipeNodeView {...props} />);
 
       expect(screen.getByText(/Turbine/i)).toBeInTheDocument();
     });
 
     it('renders SteamDepletedCondensation correctly', () => {
-      const props = getRecipeProps('SteamDepletedCondensation' as RecipeId);
+      const props = getRecipeProps('SteamDepletedCondensation@CoolingTowerT1' as RecipeId);
       renderWithReactFlow(<RecipeNodeView {...props} />);
 
       expect(screen.getByText(/Cooling/i)).toBeInTheDocument();
     });
 
     it('renders FastBreederReactorEnrichment2 correctly', () => {
-      const props = getRecipeProps('FastBreederReactorEnrichment2' as RecipeId);
+      const props = getRecipeProps('FastBreederReactorEnrichment2@FastBreederReactor' as RecipeId);
       renderWithReactFlow(<RecipeNodeView {...props} />);
 
       expect(screen.getByText(/Fast/i)).toBeInTheDocument();
@@ -268,7 +268,7 @@ describe('RecipeNodeView Component', () => {
         .find(b => !b.closest('.invisible')) as HTMLElement | undefined;
 
     it('renders no tier buttons when neither swap is possible', () => {
-      const props = getRecipeProps('TurbineHighPressT2' as RecipeId);
+      const props = getRecipeProps('TurbineHighPressT2@TurbineHighPressT2' as RecipeId);
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
 
       expect(container.querySelector('button[title^="Upgrade"]')).toBeNull();
@@ -279,7 +279,7 @@ describe('RecipeNodeView Component', () => {
       const user = userEvent.setup();
       const onUpgrade = vi.fn();
       const onDowngrade = vi.fn();
-      const props = getRecipeProps('TurbineHighPressT2' as RecipeId, {
+      const props = getRecipeProps('TurbineHighPressT2@TurbineHighPressT2' as RecipeId, {
         canUpgrade: true,
         canDowngrade: true,
         onUpgrade,
@@ -295,7 +295,7 @@ describe('RecipeNodeView Component', () => {
     });
 
     it('shows only the upgrade chevron at the bottom of the ladder', () => {
-      const props = getRecipeProps('TurbineHighPressT2' as RecipeId, {
+      const props = getRecipeProps('TurbineHighPressT2@TurbineHighPressT2' as RecipeId, {
         canUpgrade: true,
         canDowngrade: false,
       });

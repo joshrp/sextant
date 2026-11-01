@@ -160,7 +160,6 @@ export type LevelRegimeSerialized = {
 
 export type RecipeBase = {
   id: RecipeId;
-  name: string;
   type: "recipe" | "settlement" | "balancer" | "contract" | "thermal-storage" | "launch" | "space-station";
   tiersLink?: string;
   /** Adjacent tiers within this recipe's `tiersLink` group, precomputed at reformat time

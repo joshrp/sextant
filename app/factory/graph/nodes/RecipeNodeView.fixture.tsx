@@ -123,24 +123,24 @@ const createFixture = (
 
 
 export default {
-  'Basic - Power Generator': () => createFixture('PowerGeneratorT2', 500),
+  'Basic - Power Generator': () => createFixture('PowerGeneratorT2@PowerGeneratorT2', 500),
   
-  'Basic - Fast Breeder Reactor': () => createFixture('FastBreederReactorEnrichment2', 500),
+  'Basic - Fast Breeder Reactor': () => createFixture('FastBreederReactorEnrichment2@FastBreederReactor', 500),
 
-  'State - Unsolved Solution': () => createFixture('TurbineHighPressT2',  500, {
+  'State - Unsolved Solution': () => createFixture('TurbineHighPressT2@TurbineHighPressT2',  500, {
     solution: { solved: false }
   }),
 
-  'Complex - Turbine High Press': () => createFixture('TurbineHighPressT2', 500, {
+  'Complex - Turbine High Press': () => createFixture('TurbineHighPressT2@TurbineHighPressT2', 500, {
     solution: { solved: true, runCount: 3.5 }
   }),
 
   // Tier switching. The first two are live — click the chevrons to swap tiers.
   // The last forces both buttons on to check the header layout (title stays
   // centered, node widens to fit).
-  'Tiers - Live (top, downgrade only)': () => createFixture('TurbineHighPressT2', 500),
-  'Tiers - Live (bottom, upgrade only)': () => createFixture('TurbineHighPress', 500),
-  'Tiers - Both buttons (layout)': () => createFixture('TurbineHighPressT2', 500, {
+  'Tiers - Live (top, downgrade only)': () => createFixture('TurbineHighPressT2@TurbineHighPressT2', 500),
+  'Tiers - Live (bottom, upgrade only)': () => createFixture('TurbineHighPress@TurbineHighPress', 500),
+  'Tiers - Both buttons (layout)': () => createFixture('TurbineHighPressT2@TurbineHighPressT2', 500, {
     canUpgrade: true,
     canDowngrade: true,
   }),
@@ -150,5 +150,5 @@ export default {
   // Simulates the connecting-target highlight (React Flow's mid-drag
   // `connectingto`/`valid` classes). Toggle "Connection Valid" and
   // "Connection Handle Index" in the controls panel to explore variants.
-  'Hover - Connecting Target': () => createFixture('TurbineHighPressT2', 500, undefined, { index: 0, valid: true }),
+  'Hover - Connecting Target': () => createFixture('TurbineHighPressT2@TurbineHighPressT2', 500, undefined, { index: 0, valid: true }),
 };

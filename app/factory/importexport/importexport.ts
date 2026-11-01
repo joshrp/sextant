@@ -1,4 +1,5 @@
 import { loadData, type ProductId, type RecipeId } from "../graph/loadJsonData";
+import { currentRecipeDataVersion, migrateRecipeId, UNVERSIONED_RECIPE_DATA } from "../recipeMigration";
 import { isRecipeNode, isAnnotationNode } from "../graph/nodeTypes";
 import type { GraphCoreData, GraphImportData, GraphImportRecipeNode } from "../../context/store";
 import type { NodeDataTypes } from "../graph/nodes/recipeNodeLogic";
@@ -191,7 +192,13 @@ export type MinifiedStateV5 = [
   ][],
 ];
 
-const currentVersion = 5;
+/** V6 adds the recipe data version, so recipe IDs are only migrated through newer data updates. */
+export type MinifiedStateV6 = [
+  ...MinifiedStateV5,
+  number, // recipe data version (see recipeMigration.ts)
+];
+
+const currentVersion = 6;
 /**
  * Encode node options for minification as a short-keyed object.
  * Returns undefined if there are no options worth encoding.
@@ -235,7 +242,7 @@ function minifyNodeOptions(data: NodeDataTypes): Record<string, unknown> | undef
  * Any change to the data here needs to be versioned. 
  * Increase the currentVersion and make a migration for the old one in unminifyVersion
  */
-export function minify<T extends GraphCoreData>(state: T, zone: string, icon?: string): MinifiedStateV5 {
+export function minify<T extends GraphCoreData>(state: T, zone: string, icon?: string): MinifiedStateV6 {
   return [
     currentVersion,
     state.name,
@@ -280,7 +287,8 @@ export function minify<T extends GraphCoreData>(state: T, zone: string, icon?: s
       g.productId,
       g.qty,
       g.type,
-    ])
+    ]),
+    currentRecipeDataVersion(),
   ];
 }
 
@@ -303,7 +311,11 @@ class Unminify {
     3: this.three.bind(this),
     4: this.four.bind(this),
     5: this.five.bind(this),
+    6: this.six.bind(this),
   };
+
+  /** Recipe data version of the save being read, recipe IDs are migrated from it. */
+  private recipeDataVersion = UNVERSIONED_RECIPE_DATA;
 
   constructor() { }
 
@@ -325,6 +337,10 @@ class Unminify {
   unminify(m: MinifiedStateBase): GraphImportData {
     if (this.hasVersion(m[0]) === false) throw new Error("Unsupported version: " + m[0]);
 
+    // Exports before V6 all predate recipe data versioning
+    this.recipeDataVersion = m[0] >= 6 ? (m as MinifiedStateV6)[7] : UNVERSIONED_RECIPE_DATA;
+    if (this.recipeDataVersion > currentRecipeDataVersion())
+      throw new Error(`Exported from a newer version of the calculator (recipe data version ${this.recipeDataVersion}). Reload to update.`);
     return this.versions[m[0] as keyof typeof this.versions](m);
   }
 
@@ -336,7 +352,7 @@ class Unminify {
       zoneName: "",
       icon: "",
       nodes: min[2].map(n => {
-        const recipeId = n[4] as RecipeId;
+        const recipeId = migrateRecipeId(n[4] as RecipeId, this.recipeDataVersion);
         if (recipes.has(recipeId) === false) {
           throw new Error("Unknown recipeId in node: " + n[4]);
         }
@@ -441,7 +457,7 @@ class Unminify {
       }
       // Recipe node: [type, id, x, y, recipeId, ltr, dataType]
       const rec = n as MinifiedRecipeNodeV4;
-      const recipeId = rec[4] as RecipeId;
+      const recipeId = migrateRecipeId(rec[4] as RecipeId, this.recipeDataVersion);
       if (recipes.has(recipeId) === false) {
         throw new Error("Unknown recipeId in node: " + rec[4]);
       }
@@ -519,6 +535,11 @@ class Unminify {
     });
 
     return v4;
+  }
+
+  // V6 is V5 plus the recipe data version, read in unminify() before parsing
+  six(data: MinifiedStateBase): GraphImportData {
+    return this.five(data);
   }
 }
 
@@ -624,7 +645,7 @@ export type MinifiedStateV1 = [
  * Detection in unminifyBulk: bare array → legacy single/multi factory; object with `factories` key → this format.
  */
 export interface BulkExportData {
-  factories: MinifiedStateV5[];
+  factories: (MinifiedStateV5 | MinifiedStateV6)[];
   /** Per-zone data keyed by zone name. Only zones with non-default modifiers are included. */
   zones?: {
     [zoneName: string]: {
@@ -768,7 +789,7 @@ export async function decompressBulk(b64: string): Promise<BulkImportData> {
 /**
  * Extract metadata from minified factory data without fully unminifying
  */
-export function getFactoryMetadataFromMinified(min: MinifiedStateV2 | MinifiedStateV3 | MinifiedStateV4 | MinifiedStateV5): FactoryExportMetadata {
+export function getFactoryMetadataFromMinified(min: MinifiedStateV2 | MinifiedStateV3 | MinifiedStateV4 | MinifiedStateV5 | MinifiedStateV6): FactoryExportMetadata {
   return {
     id: '', // ID is not stored in export, will be assigned on import
     name: min[1],

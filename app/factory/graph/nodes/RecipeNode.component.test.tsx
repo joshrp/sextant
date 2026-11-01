@@ -114,7 +114,7 @@ describe('RecipeNode Component', () => {
     it('renders machine name and title bar', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
       });
 
@@ -135,7 +135,7 @@ describe('RecipeNode Component', () => {
     it('displays run count in center of node', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
       });
 
@@ -150,7 +150,7 @@ describe('RecipeNode Component', () => {
     it('displays solution run count when provided', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
         solution: {
           solved: true,
@@ -168,7 +168,7 @@ describe('RecipeNode Component', () => {
     it('renders flip button with correct icon', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
       });
 
@@ -186,7 +186,7 @@ describe('RecipeNode Component', () => {
     it('renders delete button with trash icon', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
       });
 
@@ -204,7 +204,7 @@ describe('RecipeNode Component', () => {
     it('renders product handles for recipe inputs and outputs', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
       });
 
@@ -226,7 +226,7 @@ describe('RecipeNode Component', () => {
     it('defaults to ltr layout', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         // ltr not specified
       });
 
@@ -244,7 +244,7 @@ describe('RecipeNode Component', () => {
     it('renders with rtl layout when ltr=false', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: false,
       });
 
@@ -265,7 +265,7 @@ describe('RecipeNode Component', () => {
       const user = userEvent.setup();
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
       });
 
@@ -285,7 +285,7 @@ describe('RecipeNode Component', () => {
       const user = userEvent.setup();
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
       });
 
@@ -307,7 +307,7 @@ describe('RecipeNode Component', () => {
     it('displays default state without solution', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
       });
 
@@ -321,7 +321,7 @@ describe('RecipeNode Component', () => {
     it('displays unsolved solution state', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
         solution: {
           solved: false,
@@ -338,7 +338,7 @@ describe('RecipeNode Component', () => {
     it('displays decimal run counts', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'PowerGeneratorT2' as RecipeId,
+        recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId,
         ltr: true,
         solution: {
           solved: true,
@@ -357,7 +357,7 @@ describe('RecipeNode Component', () => {
     it('renders TurbineHighPressT2 correctly', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'TurbineHighPressT2' as RecipeId,
+        recipeId: 'TurbineHighPressT2@TurbineHighPressT2' as RecipeId,
         ltr: true,
       });
 
@@ -373,7 +373,7 @@ describe('RecipeNode Component', () => {
     it('renders SteamDepletedCondensation correctly', () => {
       const props = createNodeProps({
         type: "recipe",
-        recipeId: 'SteamDepletedCondensation' as RecipeId,
+        recipeId: 'SteamDepletedCondensation@CoolingTowerT1' as RecipeId,
         ltr: true,
       });
 

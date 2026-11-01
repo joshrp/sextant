@@ -90,11 +90,11 @@ describe("Check refomatted data", () => {
     expect(linkedCount).toBeGreaterThan(0);
 
     // Known two-rung ladder: TurbineHighPress (slow) → TurbineHighPressT2 (fast).
-    const slow = recipes.get("TurbineHighPress" as RecipeId);
-    const fast = recipes.get("TurbineHighPressT2" as RecipeId);
-    expect(slow?.tierUp).toBe("TurbineHighPressT2");
+    const slow = recipes.get("TurbineHighPress@TurbineHighPress" as RecipeId);
+    const fast = recipes.get("TurbineHighPressT2@TurbineHighPressT2" as RecipeId);
+    expect(slow?.tierUp).toBe("TurbineHighPressT2@TurbineHighPressT2");
     expect(slow?.tierDown).toBeUndefined();
-    expect(fast?.tierDown).toBe("TurbineHighPress");
+    expect(fast?.tierDown).toBe("TurbineHighPress@TurbineHighPress");
     expect(fast?.tierUp).toBeUndefined();
   });
 
@@ -129,7 +129,7 @@ describe("Check refomatted data", () => {
   test("All recipe inputs and outputs should have valid number quantities", async () => {
     const { recipes } = allData;
     for (const recipe of recipes.values()) {
-      const isBreeder0x = recipe.id === "FastBreederReactorEnrichment1" as RecipeId;
+      const isBreeder0x = recipe.id === "FastBreederReactorEnrichment1@FastBreederReactor" as RecipeId;
       const isHousing = recipe.id.startsWith("Housing");
       if (recipe.type === "space-station") continue; // Top-level inputs/outputs are stub handles; real values live in levelRegimes
       for (const input of recipe.inputs) {
@@ -392,7 +392,7 @@ describe("Check parsed data", () => {
     const recyclables = [];
     recipes.forEach((recipe) => {
       if (recipe.outputs.find(o => o.product.id === "Product_Recyclables" as ProductId && o.optional)) {
-        console.log(`Recyclables found in recipe ${recipe.id} (${recipe.name})`);
+        console.log(`Recyclables found in recipe ${recipe.id}`);
         recyclables.push(recipe);
       }
     });
@@ -417,7 +417,7 @@ describe("Check parsed data", () => {
       const breakdownOutputs = recipe.outputs.filter(o => o.product.isScrap && scrapProductIds.has(o.product.id));
       expect(
         breakdownOutputs.length,
-        `Recipe ${recipe.id} (${recipe.name}) has inputs with known breakdown but no material breakdown outputs`
+        `Recipe ${recipe.id} has inputs with known breakdown but no material breakdown outputs`
       ).toBeGreaterThan(0);
 
       // All breakdown outputs should have isScrap on their product and be known scrap products with positive quantities
@@ -451,7 +451,7 @@ describe("Check parsed data", () => {
       const breakdownOutputs = recipe.outputs.filter(o => o.product.isScrap && scrapProductIds.has(o.product.id));
       expect(
         breakdownOutputs.length,
-        `Settlement recipe ${recipe.id} (${recipe.name}) should have material breakdown outputs`
+        `Settlement recipe ${recipe.id} should have material breakdown outputs`
       ).toBeGreaterThan(0);
 
       for (const output of breakdownOutputs) {
