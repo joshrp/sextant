@@ -129,6 +129,22 @@ export type FactoryStore = ReturnType<typeof Store>;
 
 export type GraphStoreProps = { id: string, name: string };
 
+/**
+ * Parses a factory saved in IndexedDB and brings its recipe IDs up to the current recipe data version.
+ * Anything reading saved factories directly, not through the store, must use this too, or it sees old recipe IDs.
+ * Recipe IDs are game data, not save format, so they're versioned separately from the persist version.
+ */
+export function parseSavedFactory(str: string): { data: StorageValue<GraphStore>; migrated: boolean } {
+  const data = JSON.parse(str, hydration.reviver) as StorageValue<GraphStore>;
+  const nodes = data.state?.nodes;
+  if (!nodes) return { data, migrated: false };
+
+  const migratedNodes = migrateNodeRecipeIds(nodes, data.state.recipeDataVersion ?? UNVERSIONED_RECIPE_DATA);
+  data.state.nodes = migratedNodes;
+  data.state.recipeDataVersion = currentRecipeDataVersion();
+  return { data, migrated: migratedNodes.some((node, i) => node !== nodes[i]) };
+}
+
 const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZoneModifiers) => {
   const Historical = createStore<{ lastUpdated: number | null }>()(
     devtools(
@@ -570,15 +586,8 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
               const str = await (await idb).get("factories", name);
 
               if (!str) return null;
-              const data = JSON.parse(str, hydration.reviver) as StorageValue<GraphStore>;
-              // Recipe IDs are game data, not save format, so they're versioned separately
-              const nodes = data.state?.nodes;
-              if (nodes) {
-                const migrated = migrateNodeRecipeIds(nodes, data.state.recipeDataVersion ?? UNVERSIONED_RECIPE_DATA);
-                recipesMigrated = migrated.some((node, i) => node !== nodes[i]);
-                data.state.nodes = migrated;
-                data.state.recipeDataVersion = currentRecipeDataVersion();
-              }
+              const { data, migrated } = parseSavedFactory(str);
+              recipesMigrated = migrated;
               return data;
             },
             setItem: async (name, newValue: StorageValue<GraphStore>) => {

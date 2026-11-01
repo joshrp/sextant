@@ -2,7 +2,8 @@ import "fake-indexeddb/auto";
 import { describe, expect, test } from "vitest";
 import hydration from "~/hydration";
 import { getIdb } from "./idb";
-import Store, { type GraphStore } from "./store";
+import Store, { parseSavedFactory, type GraphStore } from "./store";
+import { minifyBulk, unminifyBulk } from "../factory/importexport/importexport";
 import { DEFAULT_ZONE_MODIFIERS } from "./zoneModifiers";
 import { currentRecipeDataVersion } from "../factory/recipeMigration";
 import { oldSaveNodes } from "../test/fixtures/oldSave";
@@ -37,5 +38,18 @@ describe("Loading a saved factory", () => {
     const state = await loadSaved("current-save", { nodes, recipeDataVersion: currentRecipeDataVersion() });
 
     expect(state.nodes.map(n => "recipeId" in n.data && n.data.recipeId)).toEqual(nodes.map(n => n.data.recipeId));
+  });
+});
+
+describe("Exporting a saved factory that hasn't been opened since a data update", () => {
+  // Export all reads factories straight from IndexedDB, not through the store
+  test("exports the migrated recipe IDs, so the export imports again", () => {
+    const nodes = oldSaveNodes.map(({ node }) => node);
+    const saved = JSON.stringify({ state: { id: "unopened", name: "Unopened", nodes, edges: [], goals: [] }, version: 2 }, hydration.replacer);
+
+    const { state } = parseSavedFactory(saved).data;
+    const imported = unminifyBulk(minifyBulk([{ state, zoneName: "zone" }]));
+
+    expect(imported.factories[0].nodes.map(n => "recipeId" in n.data && n.data.recipeId)).toEqual(oldSaveNodes.map(({ expected }) => expected));
   });
 });

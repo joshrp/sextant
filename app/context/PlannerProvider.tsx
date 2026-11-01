@@ -4,7 +4,7 @@ import { createStore } from "zustand";
 
 import { devtools, persist, type StorageValue } from "zustand/middleware";
 import { setDebugSolver } from "~/factory/solver/solver";
-import FactoryStore from "~/context/store";
+import FactoryStore, { parseSavedFactory } from "~/context/store";
 import hydration from "~/hydration";
 import type { ExportableFactory, ExportableZone } from "~/types/bulkOperations";
 import { PlannerContext, type BulkImportItem } from "./PlannerContext";
@@ -178,7 +178,8 @@ export const PlannerProvider = ({ children }: { children: ReactNode }) => {
           const factoryData = await db.get('factories', factory.id);
           
           if (factoryData) {
-            const parsed = JSON.parse(factoryData, hydration.reviver);
+            // Factories not opened since a game data update still have old recipe IDs
+            const parsed = parseSavedFactory(factoryData).data;
             const state = parsed.state || parsed;
             
             exportableFactories.push({
