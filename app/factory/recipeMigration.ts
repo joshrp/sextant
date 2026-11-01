@@ -20,9 +20,17 @@ export const UNVERSIONED_RECIPE_DATA = 0;
 export const currentRecipeDataVersion = (migrations: RecipeMigrations = recipeMigrations) =>
   migrations.groups.at(-1)?.version ?? UNVERSIONED_RECIPE_DATA;
 
+/** A save made by a newer calculator, with recipe IDs this one doesn't know. It must not be overwritten. */
+export class NewerRecipeDataError extends Error {
+  constructor(saved: number, current: number) {
+    super(`Saved with recipe data version ${saved}, newer than this calculator's ${current}. Reload to update.`);
+    this.name = "NewerRecipeDataError";
+  }
+}
+
 export function migrateRecipeId(id: RecipeId, fromVersion: number, migrations: RecipeMigrations = recipeMigrations): RecipeId {
   if (fromVersion > currentRecipeDataVersion(migrations))
-    throw new Error(`Saved with recipe data version ${fromVersion}, newer than this calculator's ${currentRecipeDataVersion(migrations)}. Reload to update.`);
+    throw new NewerRecipeDataError(fromVersion, currentRecipeDataVersion(migrations));
 
   return migrations.groups
     .filter(group => group.version > fromVersion)

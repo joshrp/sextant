@@ -17,7 +17,7 @@ import { createGraphModel, solve } from "../factory/solver/solver";
 import type { Constraint, FactoryGoal, GraphModel, GraphScoringMethod, ManifoldOptions, Solution, SolutionStatus } from "../factory/solver/types";
 import * as reducers from "~/context/reducers/graphReducers";
 import { minify } from "../factory/importexport/importexport";
-import { currentRecipeDataVersion, migrateNodeRecipeIds, UNVERSIONED_RECIPE_DATA } from "../factory/recipeMigration";
+import { currentRecipeDataVersion, migrateNodeRecipeIds, NewerRecipeDataError, UNVERSIONED_RECIPE_DATA } from "../factory/recipeMigration";
 import type { IDB } from "~/context/idb";
 import type { FactoryFixture } from "../factory/fixtures";
 import type { ZoneModifiers } from "~/context/zoneModifiers";
@@ -122,6 +122,9 @@ export interface GraphStore extends GraphSolutionState, GraphStoreActions {
 
   /** Recipe data version the node recipe IDs belong to; absent in saves from before game 0.8.8. See recipeMigration.ts */
   recipeDataVersion?: number;
+
+  /** Set when the saved factory couldn't be loaded. Nothing is saved while it's set, so the save isn't overwritten. */
+  loadError?: string;
 }
 
 // export type FactoryStore = UseBoundStore<StoreApi<GraphStore>>;
@@ -176,6 +179,8 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
     )
   );
   let recipesMigrated = false;
+  // Set when the save is from a newer calculator. Saving the empty store over it would lose the factory.
+  let newerSaveError: string | undefined;
   const Graph = createStore<GraphStore>()(
     devtools(
       persist(
@@ -585,18 +590,30 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
             getItem: async (name) => {
               const str = await (await idb).get("factories", name);
 
+              newerSaveError = undefined;
               if (!str) return null;
-              const { data, migrated } = parseSavedFactory(str);
-              recipesMigrated = migrated;
-              return data;
+              try {
+                const { data, migrated } = parseSavedFactory(str);
+                recipesMigrated = migrated;
+                return data;
+              } catch (e) {
+                if (!(e instanceof NewerRecipeDataError)) throw e;
+                newerSaveError = "This factory was saved by a newer version of the calculator. Reload the page to update.";
+                return null;
+              }
             },
             setItem: async (name, newValue: StorageValue<GraphStore>) => {
+              if (newerSaveError) return;
               const str = JSON.stringify(newValue, hydration.replacer);
               return (await idb).put("factories", str, name)
             },
             removeItem: () => { },
           },
           onRehydrateStorage: () => (state) => {
+            if (newerSaveError) {
+              Graph.setState({ loadError: newerSaveError });
+              return;
+            }
             // The saved solver graph still has the old recipes, rebuild it and re-solve
             if (state && recipesMigrated) state.graphUpdateAction();
           },

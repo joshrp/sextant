@@ -41,6 +41,25 @@ describe("Loading a saved factory", () => {
   });
 });
 
+describe("Loading a factory saved by a newer calculator", () => {
+  test("shows an error and never saves over it", async () => {
+    const id = "newer-save";
+    const nodes = [{ ...oldSaveNodes[0].node, data: { ...oldSaveNodes[0].node.data, recipeId: "FromTheFuture@Machine" } }];
+    const recipeDataVersion = currentRecipeDataVersion() + 1;
+    const state = await loadSaved(id, { nodes: nodes as GraphStore["nodes"], recipeDataVersion });
+
+    expect(state.loadError).toMatch(/newer version/);
+    expect(state.nodes).toEqual([]);
+
+    // Any change would normally be saved straight away
+    state.setViewport({ x: 1, y: 2, zoom: 1 });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    const saved = JSON.parse((await (await getIdb(id)!).get("factories", id))!, hydration.reviver);
+    expect(saved.state.recipeDataVersion).toBe(recipeDataVersion);
+    expect(saved.state.nodes).toEqual(nodes);
+  });
+});
+
 describe("Exporting a saved factory that hasn't been opened since a data update", () => {
   // Export all reads factories straight from IndexedDB, not through the store
   test("exports the migrated recipe IDs, so the export imports again", () => {

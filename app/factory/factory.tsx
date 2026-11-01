@@ -51,6 +51,7 @@ export function Factory() {
   const addNode = useFactoryStore(state => state.addNode);
   const onConnect = useFactoryStore(state => state.onConnect);
   const hasNodes = useFactoryStore(state => state.nodes.length > 0);
+  const loadError = useFactoryStore(state => state.loadError);
 
   const [addRecipeNode, setAddRecipeNode] = useState<AddRecipeNode | null>(null);
   const recipeSelectorProduct = addRecipeNode ? products.get(addRecipeNode.productId) : null
@@ -291,7 +292,17 @@ export function Factory() {
       <div className="flex-1">
         <div className="w-full h-full relative">
           <FactoryOverlayBar />
-          {!hasNodes && (
+          {loadError && (
+            // Covers the canvas so nothing can be edited, nothing is saved anyway
+            <div className="absolute inset-0 flex items-center justify-center z-20 bg-zinc-950/80">
+              <EmptyStateCard
+                variant="centered"
+                text={loadError}
+                action={{ label: "Reload", onClick: () => window.location.reload() }}
+              />
+            </div>
+          )}
+          {!hasNodes && !loadError && (
             <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
               <EmptyStateCard
                 variant="centered"
