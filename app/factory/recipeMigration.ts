@@ -36,21 +36,54 @@ export class NewerRecipeDataError extends Error {
   }
 }
 
-export function migrateRecipeId(id: RecipeId, fromVersion: number, migrations: RecipeMigrations = recipeMigrations): RecipeId {
+/** The recipe's ID in the current game data, or null if the recipe was removed from the game. */
+export function migrateRecipeId(id: RecipeId, fromVersion: number, migrations: RecipeMigrations = recipeMigrations): RecipeId | null {
   if (fromVersion > currentRecipeDataVersion(migrations))
     throw new NewerRecipeDataError(fromVersion, currentRecipeDataVersion(migrations));
 
-  return migrations.groups
-    .filter(group => group.version > fromVersion)
-    .reduce((acc, { map }) => (map[acc] ?? acc) as RecipeId, id);
+  let current: string = id;
+  for (const group of migrations.groups) {
+    if (group.version <= fromVersion) continue;
+    if (group.removed.includes(current)) return null;
+    current = group.map[current] ?? current;
+  }
+  return current as RecipeId;
 }
 
-/** Migrates `data.recipeId` on each node. Node IDs are left alone, React Flow and edges depend on them. */
-export function migrateNodeRecipeIds<T extends { data: object }>(nodes: T[], fromVersion: number): T[] {
-  return nodes.map(node => {
-    if (!("recipeId" in node.data)) return node;
+/**
+ * Brings a saved factory's recipe IDs up to the current game data. Nodes whose recipe was removed
+ * from the game are dropped along with their edges, and their recipe IDs returned so the player can be told.
+ * Node IDs are left alone, React Flow and edges depend on them. Unchanged nodes keep their identity.
+ */
+export function migrateFactoryRecipes<N extends { id: string; data: object }, E extends { source: string; target: string }>(
+  nodes: N[],
+  edges: E[],
+  fromVersion: number,
+  migrations: RecipeMigrations = recipeMigrations,
+): { nodes: N[]; edges: E[]; removedRecipes: string[]; changed: boolean } {
+  const removedNodes = new Set<string>();
+  const removedRecipes = new Set<string>();
+  let changed = false;
+
+  const migratedNodes = nodes.flatMap(node => {
+    if (!("recipeId" in node.data)) return [node];
     const recipeId = node.data.recipeId as RecipeId;
-    const migrated = migrateRecipeId(recipeId, fromVersion);
-    return migrated === recipeId ? node : { ...node, data: { ...node.data, recipeId: migrated } };
+    const migrated = migrateRecipeId(recipeId, fromVersion, migrations);
+    if (migrated === null) {
+      removedNodes.add(node.id);
+      removedRecipes.add(recipeId);
+      changed = true;
+      return [];
+    }
+    if (migrated === recipeId) return [node];
+    changed = true;
+    return [{ ...node, data: { ...node.data, recipeId: migrated } }];
   });
+
+  return {
+    nodes: migratedNodes,
+    edges: removedNodes.size === 0 ? edges : edges.filter(e => !removedNodes.has(e.source) && !removedNodes.has(e.target)),
+    removedRecipes: [...removedRecipes],
+    changed,
+  };
 }

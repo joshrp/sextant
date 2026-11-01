@@ -52,6 +52,8 @@ export function Factory() {
   const onConnect = useFactoryStore(state => state.onConnect);
   const hasNodes = useFactoryStore(state => state.nodes.length > 0);
   const loadError = useFactoryStore(state => state.loadError);
+  const removedRecipes = useFactoryStore(state => state.removedRecipes);
+  const dismissRemovedRecipes = useFactoryStore(state => state.dismissRemovedRecipes);
 
   const [addRecipeNode, setAddRecipeNode] = useState<AddRecipeNode | null>(null);
   const recipeSelectorProduct = addRecipeNode ? products.get(addRecipeNode.productId) : null
@@ -300,6 +302,20 @@ export function Factory() {
                 text={loadError}
                 action={{ label: "Reload", onClick: () => window.location.reload() }}
               />
+            </div>
+          )}
+          {removedRecipes && removedRecipes.length > 0 && (
+            <div role="status" className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 max-w-lg
+              flex items-start gap-3 p-3 rounded border border-yellow-500/40 bg-zinc-900/95 text-sm text-yellow-300">
+              <p>
+                Some recipes in this factory are no longer in the game and were removed: {removedRecipes.join(", ")}
+              </p>
+              <button
+                onClick={dismissRemovedRecipes}
+                className="shrink-0 px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs cursor-pointer border border-gray-600"
+              >
+                Dismiss
+              </button>
             </div>
           )}
           {!hasNodes && !loadError && (

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { loadData, type RecipeId } from "./graph/loadJsonData";
 import { initialNodes } from "./graph/nodes";
-import { currentRecipeDataVersion, migrateNodeRecipeIds, migrateRecipeId, UNVERSIONED_RECIPE_DATA, type RecipeMigrations } from "./recipeMigration";
+import { currentRecipeDataVersion, migrateFactoryRecipes, migrateRecipeId, UNVERSIONED_RECIPE_DATA, type RecipeMigrations } from "./recipeMigration";
 import recipeMigrations from "../recipeMigrations";
-import { oldSaveNodes } from "../test/fixtures/oldSave";
+import { oldSaveNodes, removedRecipeSave } from "../test/fixtures/oldSave";
 
 const { recipes } = loadData();
 const id = (s: string) => s as RecipeId;
@@ -11,8 +11,8 @@ const id = (s: string) => s as RecipeId;
 describe("migrateRecipeId", () => {
   const migrations: RecipeMigrations = {
     groups: [
-      { version: 1, gameVersion: "1", gameMigrationVersion: 1, map: { A: "B", X: "Y" }, removed: [] },
-      // Update 2 renames B, and reintroduces A as a new recipe
+      { version: 1, gameVersion: "1", gameMigrationVersion: 1, map: { A: "B", X: "Y" }, removed: ["Gone"] },
+      // Update 2 renames B, reintroduces A as a new recipe, and reuses the removed ID Gone
       { version: 2, gameVersion: "2", gameMigrationVersion: 2, map: { B: "C" }, removed: [] },
     ],
   };
@@ -32,6 +32,12 @@ describe("migrateRecipeId", () => {
     expect(migrateRecipeId(id("B"), 2, migrations)).toBe("B");
   });
 
+  test("returns null for a recipe removed from the game", () => {
+    expect(migrateRecipeId(id("Gone"), 0, migrations)).toBeNull();
+    // Gone in a version 1 save is the reused ID, not the removed recipe
+    expect(migrateRecipeId(id("Gone"), 1, migrations)).toBe("Gone");
+  });
+
   test("leaves unknown IDs alone", () => {
     expect(migrateRecipeId(id("Z"), 0, migrations)).toBe("Z");
   });
@@ -49,8 +55,14 @@ describe("migrateRecipeId", () => {
   test("every migration target exists in the game data", () => {
     for (const group of recipeMigrations.groups) {
       for (const old of Object.keys(group.map)) {
-        expect(recipes.has(migrateRecipeId(id(old), group.version - 1)), old).toBe(true);
+        expect(recipes.has(migrateRecipeId(id(old), group.version - 1)!), old).toBe(true);
       }
+    }
+  });
+
+  test("every removed recipe is gone from the game data", () => {
+    for (const group of recipeMigrations.groups) {
+      for (const removed of group.removed) expect(recipes.has(id(removed)), removed).toBe(false);
     }
   });
 
@@ -62,19 +74,30 @@ describe("migrateRecipeId", () => {
   );
 });
 
-describe("migrateNodeRecipeIds", () => {
+describe("migrateFactoryRecipes", () => {
   test("changes recipeId but not the node ID", () => {
-    const [migrated] = migrateNodeRecipeIds([oldSaveNodes[0].node], UNVERSIONED_RECIPE_DATA);
-    expect(migrated.id).toBe(oldSaveNodes[0].node.id);
-    expect(migrated.data.recipeId).toBe(oldSaveNodes[0].expected);
+    const { nodes, changed } = migrateFactoryRecipes([oldSaveNodes[0].node], [], UNVERSIONED_RECIPE_DATA);
+    expect(nodes[0].id).toBe(oldSaveNodes[0].node.id);
+    expect(nodes[0].data.recipeId).toBe(oldSaveNodes[0].expected);
+    expect(changed).toBe(true);
   });
 
   test("returns unchanged nodes as the same object", () => {
     const annotation = { id: "a", type: "annotation-node", position: { x: 0, y: 0 }, data: { text: "hi" } };
     const current = { ...oldSaveNodes[0].node, data: { ...oldSaveNodes[0].node.data, recipeId: oldSaveNodes[0].expected } };
-    const [a, c] = migrateNodeRecipeIds([annotation, current], UNVERSIONED_RECIPE_DATA);
+    const { nodes: [a, c], changed } = migrateFactoryRecipes([annotation, current], [], UNVERSIONED_RECIPE_DATA);
     expect(a).toBe(annotation);
     expect(c).toBe(current);
+    expect(changed).toBe(false);
+  });
+
+  test("drops nodes whose recipe was removed from the game, with their edges", () => {
+    const { nodes, edges, removedRecipes, changed } = migrateFactoryRecipes(removedRecipeSave.nodes, removedRecipeSave.edges, UNVERSIONED_RECIPE_DATA);
+    expect(nodes.map(n => n.id)).toEqual([removedRecipeSave.keptNodeId]);
+    expect(nodes[0].data.recipeId).toBe(removedRecipeSave.keptRecipe);
+    expect(edges).toEqual([]);
+    expect(removedRecipes).toEqual([removedRecipeSave.removedRecipe]);
+    expect(changed).toBe(true);
   });
 });
 

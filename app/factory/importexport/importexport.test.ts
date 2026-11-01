@@ -12,7 +12,7 @@ import {
 } from "../../context/store";
 import { openDB } from "idb";
 import { createGraphModel, setDebugSolver } from "../solver/solver";
-import { oldSaveNodes } from "../../test/fixtures/oldSave";
+import { oldSaveNodes, removedRecipeSave } from "../../test/fixtures/oldSave";
 import { getIdb as getZoneIdb } from "~/context/idb";
 import { currentRecipeDataVersion, UNVERSIONED_RECIPE_DATA } from "../recipeMigration";
 import type { RecipeId, ProductId } from "../graph/loadJsonData";
@@ -1045,6 +1045,50 @@ describe("Importing saves with old recipe IDs", () => {
     const min = imex.minify(factory([oldSaveNodes[0].node]), "zone");
     expect(() => imex.unminify(withDataVersion(min, currentRecipeDataVersion()))).toThrow("Unknown recipeId in node: " + oldSaveNodes[0].node.data.recipeId);
     expect(recipeIds(imex.unminify(withDataVersion(min, UNVERSIONED_RECIPE_DATA)))).toEqual([oldSaveNodes[0].expected]);
+  });
+
+  test("V5 export drops recipes removed from the game, with their edges, and lists them", async () => {
+    const min = imex.minify({ name: "Old save", nodes: removedRecipeSave.nodes, edges: removedRecipeSave.edges, goals: [] } as GraphCoreData, "zone");
+    const restored = imex.unminify(asV5(min));
+
+    expect(restored.nodes.map(n => n.id)).toEqual([removedRecipeSave.keptNodeId]);
+    expect(restored.edges).toEqual([]);
+    expect(restored.removedRecipes).toEqual([removedRecipeSave.removedRecipe]);
+
+    // The player is told again when they open the factory
+    const store = FactoryStore(getZoneIdb("removed-recipe-import")!, { id: "removed-recipe-import", name: "Old save" }, () => DEFAULT_ZONE_MODIFIERS);
+    await store.Graph.getState().importData(restored, { skipSolver: true });
+    expect(store.Graph.getState().removedRecipes).toEqual([removedRecipeSave.removedRecipe]);
+  });
+
+  test("V1 export drops recipes removed from the game, with their edges", () => {
+    const [removed, kept] = removedRecipeSave.nodes;
+    const v1 = [1, "Old save",
+      [["r", removed.id, 0, 0, removed.data.recipeId, true], ["r", kept.id, 0, 0, kept.data.recipeId, true]],
+      [["b", "Product_UraniumEnriched", removed.id, kept.id]],
+      [],
+    ];
+    const restored = imex.unminify(v1);
+
+    expect(recipeIds(restored)).toEqual([removedRecipeSave.keptRecipe]);
+    expect(restored.edges).toEqual([]);
+    expect(restored.removedRecipes).toEqual([removedRecipeSave.removedRecipe]);
+  });
+
+  test("V6 export without a valid recipe data version is refused", () => {
+    const min = imex.minify(factory([oldSaveNodes[0].node]), "zone");
+    expect(() => imex.unminify(min.slice(0, 7))).toThrow(/recipe data version/);
+    expect(() => imex.unminify(withDataVersion(min, "1" as unknown as number))).toThrow(/recipe data version/);
+  });
+
+  test("bulk import skips a factory that can't be read and imports the rest", () => {
+    const good = imex.minify(factory([{ ...oldSaveNodes[0].node, data: { ...oldSaveNodes[0].node.data, recipeId: oldSaveNodes[0].expected } }]), "zone");
+    const bad = imex.minify({ ...factory([{ ...oldSaveNodes[0].node, data: { ...oldSaveNodes[0].node.data, recipeId: "NotARecipe" as RecipeId } }]), name: "Broken" }, "zone");
+    const data = imex.unminifyBulk({ factories: [bad, good] });
+
+    expect(data.factories.map(f => f.name)).toEqual(["Old save"]);
+    expect(data.zoneGroups.get("zone")).toEqual([0]);
+    expect(data.failed).toEqual([{ index: 0, name: "Broken", error: "Unknown recipeId in node: NotARecipe" }]);
   });
 
   test("V6 export from a newer calculator is refused", () => {

@@ -17,7 +17,7 @@ import { createGraphModel, solve } from "../factory/solver/solver";
 import type { Constraint, FactoryGoal, GraphModel, GraphScoringMethod, ManifoldOptions, Solution, SolutionStatus } from "../factory/solver/types";
 import * as reducers from "~/context/reducers/graphReducers";
 import { minify } from "../factory/importexport/importexport";
-import { currentRecipeDataVersion, migrateNodeRecipeIds, NewerRecipeDataError, UNVERSIONED_RECIPE_DATA } from "../factory/recipeMigration";
+import { currentRecipeDataVersion, migrateFactoryRecipes, NewerRecipeDataError, UNVERSIONED_RECIPE_DATA } from "../factory/recipeMigration";
 import type { IDB } from "~/context/idb";
 import type { FactoryFixture } from "../factory/fixtures";
 import type { ZoneModifiers } from "~/context/zoneModifiers";
@@ -77,6 +77,7 @@ export interface GraphStoreActions {
   clearAll: () => void;
   /** Persist the React Flow viewport (pan/zoom) so it can be restored when switching back to this factory. */
   setViewport: (viewport: Viewport) => void;
+  dismissRemovedRecipes: () => void;
 }
 
 export type HighlightNone = {
@@ -125,6 +126,9 @@ export interface GraphStore extends GraphSolutionState, GraphStoreActions {
 
   /** Set when the saved factory couldn't be loaded. Nothing is saved while it's set, so the save isn't overwritten. */
   loadError?: string;
+
+  /** Recipes removed from the game whose nodes were dropped from this factory. Shown to the player until dismissed. */
+  removedRecipes?: string[];
 }
 
 // export type FactoryStore = UseBoundStore<StoreApi<GraphStore>>;
@@ -139,13 +143,15 @@ export type GraphStoreProps = { id: string, name: string };
  */
 export function parseSavedFactory(str: string): { data: StorageValue<GraphStore>; migrated: boolean } {
   const data = JSON.parse(str, hydration.reviver) as StorageValue<GraphStore>;
-  const nodes = data.state?.nodes;
-  if (!nodes) return { data, migrated: false };
+  const state = data.state;
+  if (!state?.nodes) return { data, migrated: false };
 
-  const migratedNodes = migrateNodeRecipeIds(nodes, data.state.recipeDataVersion ?? UNVERSIONED_RECIPE_DATA);
-  data.state.nodes = migratedNodes;
-  data.state.recipeDataVersion = currentRecipeDataVersion();
-  return { data, migrated: migratedNodes.some((node, i) => node !== nodes[i]) };
+  const { nodes, edges, removedRecipes, changed } = migrateFactoryRecipes(state.nodes, state.edges ?? [], state.recipeDataVersion ?? UNVERSIONED_RECIPE_DATA);
+  state.nodes = nodes;
+  state.edges = edges;
+  state.recipeDataVersion = currentRecipeDataVersion();
+  if (removedRecipes.length > 0) state.removedRecipes = [...new Set([...state.removedRecipes ?? [], ...removedRecipes])];
+  return { data, migrated: changed };
 }
 
 const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZoneModifiers) => {
@@ -396,6 +402,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
           setViewport: (viewport: Viewport) => {
             set({ viewport }, false, "setViewport");
           },
+          dismissRemovedRecipes: () => {
+            set({ removedRecipes: undefined }, false, "dismissRemovedRecipes");
+          },
           // Sometimes ReactFlow just needs a kick
           forceSetNodesEdges: () => {
             console.log('Forcing set nodes and edges', get().nodes.length, get().edges.length);
@@ -529,6 +538,7 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
               goals: newGoals,
               // unminify has already migrated the imported recipe IDs
               recipeDataVersion: currentRecipeDataVersion(),
+              removedRecipes: data.removedRecipes,
             }, false, "importData");
 
             if (!options?.skipSolver) {
@@ -663,7 +673,9 @@ export type GraphImportData = {
     qty: number;
     type: "eq" | "lt" | "gt";
     dir: "input" | "output";
-  }[]
+  }[];
+  /** Recipes removed from the game, whose nodes were dropped while importing */
+  removedRecipes?: string[];
 };
 
 export type GraphImportRecipeNode = {

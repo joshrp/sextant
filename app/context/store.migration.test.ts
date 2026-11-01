@@ -6,7 +6,10 @@ import Store, { parseSavedFactory, type GraphStore } from "./store";
 import { minifyBulk, unminifyBulk } from "../factory/importexport/importexport";
 import { DEFAULT_ZONE_MODIFIERS } from "./zoneModifiers";
 import { currentRecipeDataVersion } from "../factory/recipeMigration";
-import { oldSaveNodes } from "../test/fixtures/oldSave";
+import { oldSaveNodes, removedRecipeSave } from "../test/fixtures/oldSave";
+
+const stores: Record<string, ReturnType<typeof Store>["Graph"]> = {};
+const store = (id: string) => stores[id];
 
 /** Writes a saved factory straight into IndexedDB, then loads it the way the app does. */
 async function loadSaved(id: string, state: Partial<GraphStore>) {
@@ -14,6 +17,7 @@ async function loadSaved(id: string, state: Partial<GraphStore>) {
   await (await idb).put("factories", JSON.stringify({ state: { id, name: "Saved", edges: [], goals: [], ...state }, version: 2 }, hydration.replacer), id);
 
   const store = Store(idb, { id, name: "Saved" }, () => DEFAULT_ZONE_MODIFIERS);
+  stores[id] = store.Graph;
   await store.Graph.persist.rehydrate();
   return store.Graph.getState();
 }
@@ -38,6 +42,22 @@ describe("Loading a saved factory", () => {
     const state = await loadSaved("current-save", { nodes, recipeDataVersion: currentRecipeDataVersion() });
 
     expect(state.nodes.map(n => "recipeId" in n.data && n.data.recipeId)).toEqual(nodes.map(n => n.data.recipeId));
+  });
+});
+
+describe("Loading a saved factory using a recipe removed from the game", () => {
+  test("drops the node and its edges, tells the player, and keeps the rest", async () => {
+    const id = "removed-recipe-save";
+    const state = await loadSaved(id, { nodes: removedRecipeSave.nodes, edges: removedRecipeSave.edges as GraphStore["edges"] });
+
+    expect(state.nodes.map(n => n.id)).toEqual([removedRecipeSave.keptNodeId]);
+    expect(state.edges).toEqual([]);
+    expect(state.removedRecipes).toEqual([removedRecipeSave.removedRecipe]);
+    // The solver graph is rebuilt without the removed node
+    expect(Object.keys(state.graph?.graph ?? {})).toEqual([removedRecipeSave.keptNodeId]);
+
+    state.dismissRemovedRecipes();
+    expect(store(id).getState().removedRecipes).toBeUndefined();
   });
 });
 

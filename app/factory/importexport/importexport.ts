@@ -316,6 +316,8 @@ class Unminify {
 
   /** Recipe data version of the save being read, recipe IDs are migrated from it. */
   private recipeDataVersion = UNVERSIONED_RECIPE_DATA;
+  private removedNodes = new Set<string>();
+  private removedRecipes = new Set<string>();
 
   constructor() { }
 
@@ -339,9 +341,41 @@ class Unminify {
 
     // Exports before V6 all predate recipe data versioning
     this.recipeDataVersion = m[0] >= 6 ? (m as MinifiedStateV6)[7] : UNVERSIONED_RECIPE_DATA;
+    if (!Number.isInteger(this.recipeDataVersion) || this.recipeDataVersion < 0)
+      throw new Error("Invalid data: missing recipe data version");
     if (this.recipeDataVersion > currentRecipeDataVersion())
       throw new Error(`Exported from a newer version of the calculator (recipe data version ${this.recipeDataVersion}). Reload to update.`);
-    return this.versions[m[0] as keyof typeof this.versions](m);
+    this.removedNodes = new Set();
+    this.removedRecipes = new Set();
+
+    const data = this.versions[m[0] as keyof typeof this.versions](m);
+    if (this.removedNodes.size === 0) return data;
+
+    // Removed nodes are only dropped here, the version parsers line nodes up with the raw tuples by index
+    const removed = this.removedNodes;
+    return {
+      ...data,
+      nodes: data.nodes.filter(n => !removed.has(n.id)),
+      edges: data.edges.filter(e => !removed.has(e.source) && !removed.has(e.target)),
+      removedRecipes: [...this.removedRecipes],
+    };
+  }
+
+  /**
+   * The node's recipe in the current game data, or null if the recipe was removed from the game.
+   * Removed nodes are dropped, along with their edges, once the whole factory is parsed.
+   */
+  private nodeRecipeId(nodeId: string, savedRecipeId: string): RecipeId | null {
+    const recipeId = migrateRecipeId(savedRecipeId as RecipeId, this.recipeDataVersion);
+    if (recipeId === null) {
+      this.removedNodes.add(nodeId);
+      this.removedRecipes.add(savedRecipeId);
+      return null;
+    }
+    if (recipes.has(recipeId) === false) {
+      throw new Error("Unknown recipeId in node: " + savedRecipeId);
+    }
+    return recipeId;
   }
 
   one(data: MinifiedStateBase): GraphImportData {
@@ -352,20 +386,17 @@ class Unminify {
       zoneName: "",
       icon: "",
       nodes: min[2].map(n => {
-        const recipeId = migrateRecipeId(n[4] as RecipeId, this.recipeDataVersion);
-        if (recipes.has(recipeId) === false) {
-          throw new Error("Unknown recipeId in node: " + n[4]);
-        }
-
-        nodes.set(n[1], recipeId);
+        const recipeId = this.nodeRecipeId(n[1], n[4]);
+        if (recipeId) nodes.set(n[1], recipeId);
         return {
           id: n[1],
           type: "recipe-node" as const,
           position: { x: n[2], y: n[3] },
-          data: { recipeId: recipeId, ltr: n[5], type: 'recipe' as const },
+          data: { recipeId: recipeId ?? n[4] as RecipeId, ltr: n[5], type: 'recipe' as const },
         }
       }),
-      edges: min[3].map(e => {
+      // Edges to removed nodes are dropped with them
+      edges: min[3].filter(e => !this.removedNodes.has(e[2]) && !this.removedNodes.has(e[3])).map(e => {
         if (nodes.has(e[2]) === false) {
           throw new Error("Unknown source node in edge: " + e[2]);
         }
@@ -457,10 +488,7 @@ class Unminify {
       }
       // Recipe node: [type, id, x, y, recipeId, ltr, dataType]
       const rec = n as MinifiedRecipeNodeV4;
-      const recipeId = migrateRecipeId(rec[4] as RecipeId, this.recipeDataVersion);
-      if (recipes.has(recipeId) === false) {
-        throw new Error("Unknown recipeId in node: " + rec[4]);
-      }
+      const recipeId = this.nodeRecipeId(rec[1], rec[4]) ?? rec[4] as RecipeId;
       const dataType = DataTypes.find(rec[6]) || "recipe";
       return {
         id: rec[1],
@@ -663,6 +691,8 @@ export interface BulkImportData {
   zoneGroups: Map<string, number[]>;
   /** Whether all factories belong to a single zone */
   isSingleZone: boolean;
+  /** Factories in a multi-factory import that couldn't be read. The rest still import. */
+  failed?: { index: number; name?: string; error: string }[];
   /** Zone modifiers from export envelope, keyed by zone name. Absent for legacy exports. */
   zoneModifiers?: Map<string, ZoneModifiers>;
 }
@@ -754,20 +784,32 @@ function unminifyFactoriesArray(data: unknown[]): BulkImportData {
   const factories: GraphImportData[] = [];
   const zoneGroups = new Map<string, number[]>();
 
-  for (let i = 0; i < data.length; i++) {
-    const factory = unminify(data[i]);
-    factories.push(factory);
+  const failed: NonNullable<BulkImportData["failed"]> = [];
 
+  for (let i = 0; i < data.length; i++) {
+    // One bad factory shouldn't stop the rest of a backup importing
+    let factory: GraphImportData;
+    try {
+      factory = unminify(data[i]);
+    } catch (err) {
+      const name = Array.isArray(data[i]) && typeof (data[i] as unknown[])[1] === "string" ? (data[i] as string[])[1] : undefined;
+      failed.push({ index: i, name, error: err instanceof Error ? err.message : String(err) });
+      continue;
+    }
     const zoneName = factory.zoneName || '';
     const indices = zoneGroups.get(zoneName) || [];
-    indices.push(i);
+    indices.push(factories.length);
     zoneGroups.set(zoneName, indices);
+    factories.push(factory);
   }
+
+  if (factories.length === 0) throw new Error(failed[0]?.error ?? "Invalid bulk import data");
 
   return {
     factories,
     zoneGroups,
     isSingleZone: zoneGroups.size === 1,
+    ...(failed.length > 0 && { failed }),
   };
 }
 

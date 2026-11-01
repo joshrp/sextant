@@ -5,6 +5,7 @@ Saved factories store recipe IDs. When a game update removes or renames recipes,
 - Saves record the version they were made with: `recipeDataVersion` on factories saved in the browser, and the last element of a V6+ export string. Saves without one are version 0.
 - On load, every version newer than the save is applied in order (`app/factory/recipeMigration.ts`). A save several updates old is walked through all of them, and an ID that a later update brings back isn't mistaken for the old recipe.
 - Only node `recipeId`s change. Node IDs stay the same, React Flow and edges depend on them.
+- Recipes in a version's `removed` list are dropped from saved factories, with their edges. The player sees which ones in the import screen, and on the canvas until they dismiss it.
 
 ## Adding a version
 
@@ -33,5 +34,5 @@ The game's own old → new map is in `data/raw/recipe_migrations.json`; the mach
 
 - File: `v1.json`, 599 recipes remapped, including every machine recipe since all IDs gained the machine. Recipes we add ourselves (balancers, contracts, launches, thermal storage, space station) are unchanged.
 - Matched by products, check by hand: `RocketAssemblyT1`, `RocketAssemblyT2`. These were made-up recipes and are now the game's real rocket recipes on the same depot (`RocketAssemblyDepot-TestingRocketT0Transporter@RocketAssemblyDepot`, `RocketAssemblyDepot-CargoRocketT2Transporter@RocketAssemblyDepot`). The game's build times are 240 s and 360 s, so factories need more depots than before.
-- Removed with no replacement, saves using them won't load: `UraniumEnrichedAssemblyT1`.
+- Removed from the game with no replacement: `UraniumEnrichedAssemblyT1`. It's dropped from saved factories, with its edges, and the player is told.
 - Saves from before this version have no recipe data version. Export format V6 was added to carry it.
