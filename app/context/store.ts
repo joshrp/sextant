@@ -17,7 +17,7 @@ import { createGraphModel, solve } from "../factory/solver/solver";
 import type { Constraint, FactoryGoal, GraphModel, GraphScoringMethod, ManifoldOptions, Solution, SolutionStatus } from "../factory/solver/types";
 import * as reducers from "~/context/reducers/graphReducers";
 import { minify } from "../factory/importexport/importexport";
-import { currentRecipeDataVersion, migrateFactoryRecipes, NewerRecipeDataError, UNVERSIONED_RECIPE_DATA } from "../factory/recipeMigration";
+import { currentRecipeDataVersion, migrateFactoryRecipes, NEWER_SAVE_MESSAGE, NewerRecipeDataError, UNVERSIONED_RECIPE_DATA } from "../factory/recipeMigration";
 import type { IDB } from "~/context/idb";
 import type { FactoryFixture } from "../factory/fixtures";
 import type { ZoneModifiers } from "~/context/zoneModifiers";
@@ -608,7 +608,7 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
                 return data;
               } catch (e) {
                 if (!(e instanceof NewerRecipeDataError)) throw e;
-                newerSaveError = "This factory was saved by a newer version of the calculator. Reload the page to update.";
+                newerSaveError = NEWER_SAVE_MESSAGE;
                 return null;
               }
             },

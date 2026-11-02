@@ -28,6 +28,9 @@ export const UNVERSIONED_RECIPE_DATA = 0;
 export const currentRecipeDataVersion = (migrations: RecipeMigrations = recipeMigrations) =>
   migrations.groups.at(-1)?.version ?? UNVERSIONED_RECIPE_DATA;
 
+/** Shown in place of a factory saved by a newer version of the calculator. */
+export const NEWER_SAVE_MESSAGE = "This factory was saved by a newer version of the calculator. Reload the page to update.";
+
 /** A save made by a newer calculator, with recipe IDs this one doesn't know. It must not be overwritten. */
 export class NewerRecipeDataError extends Error {
   constructor(saved: number, current: number) {

@@ -15,6 +15,7 @@ import {
 import { ChevronDoubleRightIcon } from "@heroicons/react/24/outline";
 import { ReactFlowProvider } from "@xyflow/react";
 import { FactoryOverlayBar } from "~/components/FactoryOverlayBar";
+import { LoadErrorOverlay, RemovedRecipesNotice } from "~/components/FactoryLoadMessages";
 import FactoryControls from "~/context/FactoryControls";
 import { getSidebarWidth, setSidebarWidth as persistSidebarWidth } from "~/context/viewState";
 import useFactory, { useFactoryStore } from "../context/FactoryContext";
@@ -294,30 +295,8 @@ export function Factory() {
       <div className="flex-1">
         <div className="w-full h-full relative">
           <FactoryOverlayBar />
-          {loadError && (
-            // Covers the canvas so nothing can be edited, nothing is saved anyway
-            <div className="absolute inset-0 flex items-center justify-center z-20 bg-zinc-950/80">
-              <EmptyStateCard
-                variant="centered"
-                text={loadError}
-                action={{ label: "Reload", onClick: () => window.location.reload() }}
-              />
-            </div>
-          )}
-          {removedRecipes && removedRecipes.length > 0 && (
-            <div role="status" className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 max-w-lg
-              flex items-start gap-3 p-3 rounded border border-yellow-500/40 bg-zinc-900/95 text-sm text-yellow-300">
-              <p>
-                Some recipes in this factory are no longer in the game and were removed: {removedRecipes.join(", ")}
-              </p>
-              <button
-                onClick={dismissRemovedRecipes}
-                className="shrink-0 px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs cursor-pointer border border-gray-600"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
+          {loadError && <LoadErrorOverlay message={loadError} onReload={() => window.location.reload()} />}
+          {removedRecipes && <RemovedRecipesNotice recipes={removedRecipes} onDismiss={dismissRemovedRecipes} />}
           {!hasNodes && !loadError && (
             <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
               <EmptyStateCard
