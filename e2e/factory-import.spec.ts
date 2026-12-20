@@ -8,6 +8,7 @@ import { test, expect } from '@playwright/test';
  * 2. Paste a compressed factory export string
  * 3. Import multiple factories from the export
  * 4. View and interact with the imported factory nodes
+ * 5. Reload and get the same factory back from storage
  */
 test('import factory from compressed export string', async ({ page }) => {
   // Navigate to default factory view
@@ -39,19 +40,32 @@ test('import factory from compressed export string', async ({ page }) => {
   await page.getByTestId('rf__node-GlassSmeltingArcT1WithBroken_1769071268468').click();
 
   // Verify the summary panel shows expected production rates
-  // Uses regex for numeric values that may vary slightly
-  await expect(page.getByTestId('sidebar-byproducts-list')).toMatchAriaSnapshot(`
-    - img
-    - text: "7.7"
-    - img
-    - text: "0.41"
-    - img
-    - text: "0.41"
-    - img
-    - text: "27.8"
-    - img
-    - text: "48.1"
-    - img
-    - text: "0.05"
-  `);
+  await expect(page.getByTestId('sidebar-byproducts-list')).toMatchAriaSnapshot(byproducts);
+
+  // The export is from before the 0.8.8 data update, so the import migrated its recipes.
+  // Reload, so the factory comes back from IndexedDB rather than from memory.
+  const url = page.url();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  expect(page.url()).toBe(url);
+
+  await expect(page.getByTestId('rf__node-NuclearReactorT22_1768051043853')).toBeVisible();
+  await expect(page.getByTestId('rf__node-SpentFuelReprocessing_1768051192440')).toBeVisible();
+  await page.getByTestId('factory-controls-graph-update-button').click();
+  await page.getByTestId('rf__node-GlassSmeltingArcT1WithBroken_1769071268468').click();
+  await expect(page.getByTestId('sidebar-byproducts-list')).toMatchAriaSnapshot(byproducts);
 });
+
+const byproducts = `
+  - img
+  - text: "7.7"
+  - img
+  - text: "0.41"
+  - img
+  - text: "0.41"
+  - img
+  - text: "27.8"
+  - img
+  - text: "48.1"
+  - img
+  - text: "0.05"
+`;
