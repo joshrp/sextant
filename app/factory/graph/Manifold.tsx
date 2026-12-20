@@ -117,6 +117,9 @@ export default function Manifold(props: ManifoldProps) {
   return <div
 
     key={"manifold-" + mani.id}
+    data-testid="manifold"
+    data-product={constraint.productId}
+    data-unlocked={unlocked}
     data-isover={isOver || null}
     data-isunder={isUnder || null}
     className="flex flex-col my-1 gap-2 border-1 border-gray-700 rounded bg-gray-800 p-1"

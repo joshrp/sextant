@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { waitForGoalCount } from './helpers/goals';
-import { decodeExport, exportFactory, importFactories, OLD_EXPORT } from './helpers/importExport';
+import { decodeExport, exportFactory, importFactories, OLD_EXPORT, solve } from './helpers/importExport';
 
 /**
  * The whole life of a factory from an old calculator: import an export made before the 0.8.8 data
@@ -12,16 +12,6 @@ const reprocessingNode = 'rf__node-SpentFuelReprocessing_1768051192440';
 
 const goals = (page: Page) => page.getByTestId('sidebar-goals-list').locator('.output-goal');
 const electricityGoal = (page: Page) => goals(page).filter({ hasText: 'Electricity' }).getByRole('textbox');
-
-/** Solves the factory and returns its score and byproducts, to compare between browsers. */
-async function solve(page: Page) {
-  const status = page.getByTestId('factory-controls-solution-method-menu-button');
-  await page.getByTestId('factory-controls-graph-update-button').click();
-  await expect(status.locator('[data-solved]')).toBeVisible();
-  const byproducts = page.getByTestId('sidebar-byproducts-list');
-  await expect(byproducts).not.toBeEmpty();
-  return { score: await status.innerText(), byproducts: await byproducts.innerText() };
-}
 
 test('an old export survives import, a change, a reload, export and import again', async ({ page, browser }) => {
   await page.goto('./zones/main/default-factory', { waitUntil: 'domcontentloaded' });
