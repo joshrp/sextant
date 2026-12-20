@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { getHighsVersion } from "./scripts/highsVersion";
 
 import mdx from "@mdx-js/rollup";
 import remarkGfm from "remark-gfm";
@@ -18,6 +19,10 @@ export default defineConfig({
     remarkPlugins: [remarkGfm, remarkFrontmatter],
     rehypePlugins: [rehypeSlug, rehypeAutolinkHeadings],
   })],
+  // As in vite.config.ts: the solver worker needs it, and Cosmos uses this config
+  define: {
+    __HIGHS_WASM_VERSION__: JSON.stringify(getHighsVersion()),
+  },
   test: {
     // Component test configuration with jsdom
     include: ['**/*.component.test.{ts,tsx}'],
