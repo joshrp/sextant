@@ -4,7 +4,7 @@
  *
  *   npm run compareExport -- <new export dir> [old export dir, default data/raw]
  *
- * Entries are matched by "id" (or "name" where there's no id), recipes inside machines too, so the
+ * Entries are matched by "id", "name" or "product", recipes inside machines too, so the
  * report names what changed rather than where in the file. Fields that only exist in the new
  * export are listed separately as added, since adding fields is how the export grows. Exits 1 if
  * anything was removed or changed.
@@ -42,16 +42,25 @@ function short(value: Json): string {
   return text.length > 80 ? `${text.slice(0, 77)}...` : text;
 }
 
-/** The key to match array entries by, if every entry is an object that has one. */
-function matchKey(a: Json[], b: Json[]): "id" | "name" | null {
+const MATCH_KEYS = ["id", "name", "product"] as const;
+
+/** The field to match array entries by: the first that every entry, old and new, has as a string. */
+function matchKey(a: Json[], b: Json[]): (typeof MATCH_KEYS)[number] | null {
   const all = [...a, ...b];
   if (all.length === 0 || !all.every(isObject)) return null;
-  for (const key of ["id", "name"] as const) {
-    const values = all.map(x => (x as Record<string, Json>)[key]);
-    if (values.every(v => typeof v === "string") && new Set(a.map(x => (x as Record<string, Json>)[key])).size === a.length)
-      return key;
+  return MATCH_KEYS.find(key => all.every(x => typeof (x as Record<string, Json>)[key] === "string")) ?? null;
+}
+
+/** Entries by key. A key that repeats (vehicles share names across tiers) gets "#2", "#3" in order. */
+function byKey(list: Json[], key: string): Map<string, Json> {
+  const result = new Map<string, Json>();
+  for (const entry of list) {
+    const base = (entry as Record<string, Json>)[key] as string;
+    let k = base;
+    for (let n = 2; result.has(k); n++) k = `${base}#${n}`;
+    result.set(k, entry);
   }
-  return null;
+  return result;
 }
 
 /**
@@ -66,9 +75,8 @@ function diff(oldValue: Json, newValue: Json, pattern: string, where: string, re
         report.add("changed", pattern, `${where}: ${short(oldValue)} -> ${short(newValue)}`);
       return;
     }
-    const byKey = (list: Json[]) => new Map(list.map(x => [(x as Record<string, Json>)[key] as string, x]));
-    const oldByKey = byKey(oldValue);
-    const newByKey = byKey(newValue);
+    const oldByKey = byKey(oldValue, key);
+    const newByKey = byKey(newValue, key);
     for (const [k, v] of oldByKey) {
       const entryWhere = `${where}[${k}]`;
       if (!newByKey.has(k)) report.add("removed", `${pattern}[]`, entryWhere);
