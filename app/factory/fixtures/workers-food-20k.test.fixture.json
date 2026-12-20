@@ -1654,15 +1654,15 @@
         },
         {
           "productId": "Product_Recyclables",
-          "amount": 118.26
+          "amount": 67.3467
         },
         {
           "productId": "Product_IronScrap",
-          "amount": 43.5333
+          "amount": 62.5333
         },
         {
           "productId": "Product_BrokenGlass",
-          "amount": 27.1333
+          "amount": 24.5667
         },
         {
           "productId": "Product_CopperScrap",
@@ -1752,9 +1752,9 @@
       "c20": 0,
       "o_Product_Waste": 586,
       "c21": 0,
-      "o_Product_Recyclables": 118.26,
-      "o_Product_IronScrap": 43.5333,
-      "o_Product_BrokenGlass": 27.1333,
+      "o_Product_Recyclables": 67.3467,
+      "o_Product_IronScrap": 62.5333,
+      "o_Product_BrokenGlass": 24.5667,
       "o_Product_CopperScrap": 43.6333,
       "o_Product_GoldScrap": 3.96,
       "o_Product_AluminumScrap": 0,

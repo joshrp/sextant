@@ -3,24 +3,29 @@
  */
 import { describe, expect, it } from 'vitest';
 import Big from 'big.js';
-import { ProductId, type Recipe } from '../loadJsonData';
-import { getQuantityDisplay, minLevelForOutput, SettlementCalculator, SpaceStationCalculator, ThermalStorageCalculator } from './recipeNodeLogic';
+import { loadData, ProductId, RecipeId, type Recipe } from '../loadJsonData';
+import { getQuantityDisplay, minLevelForOutput, RecipeNodeCalculator, SettlementCalculator, SpaceStationCalculator, ThermalStorageCalculator } from './recipeNodeLogic';
 import {
-  recyclablesForProduct,
-  totalRecyclablesOutput,
   materialSplitForProduct,
+  recyclablesForScrap,
   recyclablesProductId,
-  recyclablesSourceMaterialSplit,
+  scrapFromInputs,
 } from '../recyclables';
 import { DEFAULT_ZONE_MODIFIERS } from '~/context/zoneModifiers';
 
+/** A recipe of the given products, taking their name and recycling content from the game data. */
 function makeRecipe(params: {
   inputs: Array<{ id: string; quantity: number }>;
   outputs: Array<{ id: string; quantity: number; isScrap?: boolean; name?: string }>;
 }): Recipe {
+  const { products } = loadData();
   return {
     inputs: params.inputs.map(input => ({
-      product: { id: ProductId(input.id) },
+      product: {
+        id: ProductId(input.id),
+        name: products.get(ProductId(input.id))?.name,
+        recyclableContent: products.get(ProductId(input.id))?.recyclableContent,
+      },
       quantity: input.quantity,
     })),
     outputs: params.outputs.map(output => ({
@@ -119,11 +124,11 @@ describe('recipeNodeLogic', () => {
     it('adds recyclables from enabled settlement commodity inputs', () => {
       const recipe = makeRecipe({
         inputs: [
-          // 30.9 + 3.999 + 9 + 6 = 49.9
+          // Scrap at 60%: 30 × (1.0333 copper + 0.1 gold + 0.1 glass + 0.3 aluminium) = 46
           { id: 'Product_ConsumerElectronics', quantity: 30 },
-          // 4.5 + 9 = 13.5
+          // 3 × (0.3 iron + 0.3 glass) = 1.8
           { id: 'Product_HouseholdGoods', quantity: 3 },
-          // 12 + 25.5 + 3 = 40.5
+          // 4 × (0.4 iron + 0.85 copper + 0.05 glass) = 5.2
           { id: 'Product_HouseholdAppliances', quantity: 4 },
         ],
         outputs: [{ id: 'Product_Recyclables', quantity: 1 }],
@@ -140,7 +145,8 @@ describe('recipeNodeLogic', () => {
         },
       }, 1, DEFAULT_ZONE_MODIFIERS);
 
-      expect(calculator.productOutput(ProductId('Product_Recyclables'))).toBeCloseTo(57.75, 4);
+      // 53 scrap, two per recyclable
+      expect(calculator.productOutput(ProductId('Product_Recyclables'))).toBeCloseTo(26.5, 4);
     });
 
     it('does not add disabled commodity inputs to recyclables', () => {
@@ -164,7 +170,8 @@ describe('recipeNodeLogic', () => {
         },
       }, 1, DEFAULT_ZONE_MODIFIERS);
 
-      expect(calculator.productOutput(ProductId('Product_Recyclables'))).toBeCloseTo(51, 4);
+      // Consumer electronics only: 46 scrap
+      expect(calculator.productOutput(ProductId('Product_Recyclables'))).toBeCloseTo(23, 4);
     });
 
     it('computes per-material scrap breakdown from enabled inputs', () => {
@@ -260,70 +267,32 @@ describe('recipeNodeLogic', () => {
     });
   });
 
-  describe('ratio helpers', () => {
-    it('sums total recyclables output across all input products', () => {
-      const result = totalRecyclablesOutput({
-        [ProductId('Product_ConsumerElectronics')]: Big(30),
-        [ProductId('Product_HouseholdGoods')]: Big(3),
-        [ProductId('Product_HouseholdAppliances')]: Big(4),
-      });
+  describe('recycling helpers', () => {
+    const steel = { recyclableContent: { iron: 2 } };
+    const pcb = { recyclableContent: { copper: 0.25, glass: 0.25 } };
 
-      expect(result.toNumber()).toBeCloseTo(56.75, 8);
+    it('scales a product\'s content by rate and efficiency', () => {
+      const split = materialSplitForProduct(steel.recyclableContent, Big(10), 0.6);
+      expect(split.iron?.toNumber()).toBeCloseTo(12, 8);
     });
 
-    it('returns zero for products that do not contribute recyclables', () => {
-      const result = totalRecyclablesOutput({
-        [ProductId('Product_Water')]: Big(100),
-      });
-
-      expect(result.toNumber()).toBe(0);
+    it('gives nothing for products with no content', () => {
+      expect(materialSplitForProduct(undefined, Big(100), 0.6)).toEqual({});
     });
 
-    it('calculates recyclables output for each individual source product', () => {
-      const electronics = recyclablesForProduct(
-        ProductId('Product_ConsumerElectronics'),
-        Big(30),
-      );
-      const appliances = recyclablesForProduct(
-        ProductId('Product_HouseholdAppliances'),
-        Big(4),
-      );
-      const unsupported = recyclablesForProduct(
-        ProductId('Product_Water'),
-        Big(10),
-      );
-
-      expect(electronics.toNumber()).toBeCloseTo(50, 8);
-      expect(appliances.toNumber()).toBeCloseTo(5.4, 8);
-      expect(unsupported.toNumber()).toBe(0);
+    it('adds up scrap across inputs', () => {
+      const split = scrapFromInputs([
+        { product: steel, rate: Big(1) },
+        { product: pcb, rate: Big(4) },
+        { product: {}, rate: Big(50) },
+      ], 0.5);
+      expect(split.iron?.toNumber()).toBeCloseTo(1, 8);
+      expect(split.copper?.toNumber()).toBeCloseTo(0.5, 8);
+      expect(split.glass?.toNumber()).toBeCloseTo(0.5, 8);
     });
 
-    it('exposes recyclables source material split as configuration', () => {
-      const electronicsSplit = recyclablesSourceMaterialSplit[ProductId('Product_ConsumerElectronics')];
-
-      expect(electronicsSplit?.copper?.toNumber()).toBeCloseTo(1.0333333333, 8);
-      expect(electronicsSplit?.gold?.toNumber()).toBeCloseTo(0.1333333333, 8);
-      expect(electronicsSplit?.aluminium?.toNumber()).toBeCloseTo(0.3, 8);
-      expect(electronicsSplit?.glass?.toNumber()).toBeCloseTo(0.2, 8);
-    });
-
-    it('calculates per-product material split at a given input rate', () => {
-      const split = materialSplitForProduct(
-        ProductId('Product_HouseholdAppliances'),
-        Big(4),
-      );
-
-      expect(split.copper?.toNumber()).toBeCloseTo(3.4, 8);
-      expect(split.glass?.toNumber()).toBeCloseTo(0.4, 8);
-      expect(split.iron?.toNumber()).toBeCloseTo(1.6, 8);
-    });
-
-    it('defines recyclables source materials for known contributing products', () => {
-      expect(Object.keys(recyclablesSourceMaterialSplit)).toEqual(expect.arrayContaining([
-        ProductId('Product_ConsumerElectronics'),
-        ProductId('Product_HouseholdGoods'),
-        ProductId('Product_HouseholdAppliances'),
-      ]));
+    it('needs one recyclable per two scrap', () => {
+      expect(recyclablesForScrap({ iron: Big(3), glass: Big(1) }).toNumber()).toBe(2);
     });
 
     it('exports recyclables as a first-class product id constant', () => {
@@ -518,4 +487,61 @@ describe('recipeNodeLogic', () => {
     });
   });
 
+  describe('RecipeNodeCalculator recycling', () => {
+    // Measured in the game (0.8.8, Update 4.3) with its web API: a T2 maintenance depot fed only
+    // factory-made inputs at 60% recycling efficiency, its recyclables sorted in a waste sorting plant.
+    // Over 32 runs it made 4.66 recyclables a run, sorted at exactly 2 scrap each, into 3.40 iron,
+    // 5.29 copper and 0.63 broken glass a run. The game gives 3 runs a minute.
+    const recipe = loadData().recipes.get(RecipeId('MaintenanceT2Recycling@MaintenanceDepotT2'))!;
+    const calculator = (recyclingEfficiency: number) =>
+      RecipeNodeCalculator(recipe, undefined, 1, { ...DEFAULT_ZONE_MODIFIERS, recyclingEfficiency });
+
+    it('uses the T2 depot recipe from the game data', () => {
+      // Per minute; the game's run is 20 s of 6 mechanical parts + 4 Electronics II.
+      expect(calculator(0.6).productInput(ProductId('Product_MechanicalParts'))).toBe(18);
+      expect(calculator(0.6).productInput(ProductId('Product_Electronics2'))).toBe(12);
+    });
+
+    it('scrap per minute at 60% efficiency', () => {
+      expect(calculator(0.6).productOutput(ProductId('Product_IronScrap'))).toBeCloseTo(10.8);
+      expect(calculator(0.6).productOutput(ProductId('Product_CopperScrap'))).toBeCloseTo(16.2);
+      expect(calculator(0.6).productOutput(ProductId('Product_BrokenGlass'))).toBeCloseTo(1.8);
+    });
+
+    it('recyclables per minute at 60% efficiency', () => {
+      expect(calculator(0.6).productOutput(recyclablesProductId)).toBeCloseTo(14.4);
+    });
+
+    it('scales linearly with efficiency', () => {
+      expect(calculator(0.2).productOutput(ProductId('Product_IronScrap'))).toBeCloseTo(3.6);
+      expect(calculator(0.2).productOutput(recyclablesProductId)).toBeCloseTo(4.8);
+    });
+
+    it("follows the zone's mix of ways to make what it uses up", () => {
+      const ironOption = loadData().products.get(ProductId('Product_MechanicalParts'))!.recyclingOptions!
+        .find(o => o.recipes.some(r => r.startsWith('MechPartsIronAssembly')))!;
+      const calc = RecipeNodeCalculator(recipe, undefined, 1, {
+        ...DEFAULT_ZONE_MODIFIERS,
+        recyclingMix: { Product_MechanicalParts: { [ironOption.id]: 1 } },
+      });
+      // 18 mechanical parts a minute from iron, 1.25 iron each, at 60%
+      expect(calc.productOutput(ProductId('Product_IronScrap'))).toBeCloseTo(18 * 1.25 * 0.6);
+      expect(calc.productOutput(ProductId('Product_CopperScrap'))).toBeCloseTo(16.2);
+    });
+
+    it('leaves scrap made as a byproduct alone', () => {
+      const glassCasting = loadData().recipes.get(RecipeId('GlassCastingT1@GlassMakerT1'))!;
+      const brokenGlass = glassCasting.outputs.find(o => o.product.id === ProductId('Product_BrokenGlass'))!;
+      const calc = RecipeNodeCalculator(glassCasting, undefined, 1, { ...DEFAULT_ZONE_MODIFIERS, recyclingEfficiency: 0.2 });
+      expect(brokenGlass.quantity).toBeGreaterThan(0);
+      expect(calc.productOutput(ProductId('Product_BrokenGlass'))).toBe(brokenGlass.quantity);
+    });
+
+    it('matches the stored recipe at the default efficiency', () => {
+      for (const output of recipe.outputs) {
+        expect(calculator(DEFAULT_ZONE_MODIFIERS.recyclingEfficiency).productOutput(output.product.id), output.product.id)
+          .toBeCloseTo(output.quantity * DEFAULT_ZONE_MODIFIERS.maintenanceOutput);
+      }
+    });
+  });
 });

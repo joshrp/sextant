@@ -7,7 +7,9 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Machine, MachineId, MachineSerialized, Product, ProductId, ProductSerialized, Recipe, RecipeId, RecipeSerialized, RecipeProductSerialized } from "../app/factory/graph/loadJsonData";
 import { assertGameId, buildRecipeMigration, isAlreadyLatest, migrationLogEntry, missingIds, newGameMigrations, nextMigrationGroup, readGameData, readMigrationGroups, usedGameMigrations, type GameRecipeMigrations } from "./recipeMigrations";
-import { recyclablesMaterialToProductName, recyclablesProductId, recyclablesSourceMaterialSplit, type RecyclablesMaterial, type RecyclablesMaterialSplit } from "../app/factory/graph/recyclables";
+import { recyclablesForScrap, recyclablesMaterialToProductName, recyclablesProductId, scrapFromInputs, type RecyclableContent, type RecyclablesMaterial } from "../app/factory/graph/recyclables";
+import { DEFAULT_ZONE_MODIFIERS } from "../app/context/zoneModifiers";
+import { isRecyclingRecipe, recyclingSources, traceOptionsFor, traceRecyclableContent } from "../app/factory/graph/recyclableContent";
 
 // ---------------------------------------------------------------------------
 // Recipe classification constants (mirrors recipeClassifier.ts logic)
@@ -16,6 +18,19 @@ const MAINTENANCE_PRODUCT_IDS = new Set<string>([
   'Product_Virtual_MaintenanceT1',
   'Product_Virtual_MaintenanceT2',
   'Product_Virtual_MaintenanceT3',
+]);
+
+/**
+ * Products left out of the data. Nothing can make or use them, so without this they'd only show up
+ * in the product picker with a balancer recipe. If a recipe ever uses one, formatData fails on it.
+ */
+const hiddenProducts = new Set([
+  // Space crew is modeled as station infrastructure (workers), not a ground product.
+  "Product_Virtual_SpaceCrew",
+  // Disabled in the game since 0.8.8 (`available: false`).
+  "Product_BrokenGlassPressed",
+  // Only moved and stored by mine trucks and ore sorting plants, which aren't in the export.
+  "Product_MixedMinedMaterial",
 ]);
 
 const SOLAR_PANEL_MACHINE_IDS = new Set<string>([
@@ -49,6 +64,10 @@ type RawProduct = {
   icon_path: string;
   color: string; // (0, 0, 0, 0) rgba format
   unit: string; // "{0} kW" | "{0} TFlops" | ""
+  /** Whether it's made from what went into it, for recycling. False for fluids, virtual products, coal... */
+  tracks_source_products: boolean;
+  /** What one unit always recycles into, whatever made it, e.g. steel is 2 iron scrap. */
+  recycles_into: { product: string, product_id: string, quantity: number } | null;
 };
 
 type RawRecipe = {
@@ -140,7 +159,8 @@ export async function getDataFromRaw(rawPath = "./data/raw"): Promise<Serialized
   const machinesAndBuildings = readFileSync(path.join(rawPath, "machines_and_buildings.json"), { encoding: "utf-8" });
   const products = readFileSync(path.join(rawPath, "products.json"), { encoding: "utf-8" });
   const contractsFile = readFileSync(path.join(rawPath, "contracts.json"), { encoding: "utf-8" });
-  const productData = await formatProductData(JSON.parse(products).products as RawProduct[]);
+  const rawProducts = JSON.parse(products).products as RawProduct[];
+  const productData = await formatProductData(rawProducts);
   const machineData = await initialMachineAndRecipeData(JSON.parse(machinesAndBuildings).machines_and_buildings, productData);
   const contracts = JSON.parse(contractsFile).contracts as RawContract[];
   addContractRecipes(contracts, machineData.products, machineData.machines, machineData.recipes);
@@ -148,6 +168,7 @@ export async function getDataFromRaw(rawPath = "./data/raw"): Promise<Serialized
   addLaunchRecipes(machineData.products, machineData.machines, machineData.recipes);
   addCrewLaunchRecipes(machineData.products, machineData.machines, machineData.recipes);
   addSpaceStationRecipe(machineData.products, machineData.machines, machineData.recipes);
+  addRecyclingOutputs(machineData.products, machineData.recipes, rawProducts);
 
   // Precompute tier ladders (tierUp / tierDown) once all recipes exist, so the
   // app can switch a node between faster/slower machines without scanning at runtime.
@@ -158,6 +179,52 @@ export async function getDataFromRaw(rawPath = "./data/raw"): Promise<Serialized
     machines: machineData.machines,
     recipes: machineData.recipes,
   };
+}
+
+/**
+ * Works out what each product used by a recyclables recipe holds (see `recyclableContent.ts`), stores
+ * it on the product, and sets the recipe's Recyclables and scrap outputs from it. The stored recipe
+ * quantities are at the default recycling efficiency; the calculators rescale them for the zone.
+ */
+function addRecyclingOutputs(products: Map<ProductId, ProductSerialized>, recipes: Map<RecipeId, RecipeSerialized>, rawProducts: RawProduct[]): void {
+  // The game's rules for what a product holds. Products made up here, not in the game data, are all
+  // virtual, so track nothing.
+  const raw = new Map(rawProducts.map(p => [p.id as ProductId, p]));
+  for (const product of products.values()) {
+    const rawProduct = raw.get(product.id);
+    if (!rawProduct?.tracks_source_products) product.tracksSources = false;
+    if (rawProduct?.recycles_into) {
+      product.recyclesInto = { id: rawProduct.recycles_into.product_id as ProductId, quantity: rawProduct.recycles_into.quantity };
+    }
+  }
+
+  const recyclingRecipes = [...recipes.values()].filter(isRecyclingRecipe);
+  const scrapByMaterial = new Map<RecyclablesMaterial, ProductSerialized>();
+  for (const [material, name] of Object.entries(recyclablesMaterialToProductName) as [RecyclablesMaterial, string][]) {
+    const scrap = [...products.values()].find(p => p.name === name);
+    assert(scrap, `Scrap product "${name}" not found.`);
+    scrapByMaterial.set(material, scrap);
+  }
+
+  const { content, choices, warnings } = traceRecyclableContent(recyclingSources(recipes.values()), recipes.values(), traceOptionsFor(products.values()));
+  for (const warning of warnings) console.warn(`Recycling content varies by recipe: ${warning}`);
+  for (const [productId, productContent] of content) products.get(productId)!.recyclableContent = productContent;
+  for (const [productId, options] of choices) products.get(productId)!.recyclingOptions = options;
+
+  for (const recipe of recyclingRecipes) {
+    const scrap = scrapFromInputs(
+      recipe.inputs.map(i => ({ product: products.get(i.id)!, rate: Big(i.quantity) })),
+      DEFAULT_ZONE_MODIFIERS.recyclingEfficiency,
+    );
+    recipe.outputs.find(o => o.id === recyclablesProductId)!.quantity = recyclablesForScrap(scrap).toNumber();
+    for (const [material, qty] of Object.entries(scrap) as [RecyclablesMaterial, Big][]) {
+      if (qty.eq(0)) continue;
+      const scrapProduct = scrapByMaterial.get(material)!;
+      assert(!recipe.outputs.some(o => o.id === scrapProduct.id), `${recipe.id} already outputs ${scrapProduct.id}.`);
+      scrapProduct.recipes.output.push(recipe.id);
+      recipe.outputs.push({ id: scrapProduct.id, quantity: qty.toNumber() });
+    }
+  }
 }
 
 /** Total output throughput of a recipe, used to order a tier group low→high. */
@@ -294,9 +361,7 @@ export async function formatProductData(rawProducts: RawProduct[]) {
   const productData = new Map<string, ProductSerialized>();
 
   for (const rawProduct of rawProducts) {
-    // Space crew is modeled as station infrastructure (workers), not a ground product;
-    // skip the raw entry so nothing on the ground side can produce or consume it.
-    if (rawProduct.id === "Product_Virtual_SpaceCrew") continue;
+    if (hiddenProducts.has(rawProduct.id)) continue;
     assert(productData.has(rawProduct.name) === false, `Product ${rawProduct.name} already exists in product data.`);
     const iconPath = sanitizeFileName(rawProduct.icon) + ".png";
     // const imageExists = statSync(`public/assets/products/${iconPath}`, { throwIfNoEntry: false })?.isFile();
@@ -710,37 +775,6 @@ export async function initialMachineAndRecipeData(rawMachinesAndBuildings: RawMa
           ...(output.optional ? { optional: true } : {}),
         }
       });
-
-      // Add recyclables material breakdown outputs for any recipe that
-      // produces Recyclables. For settlements this gives the "all inputs
-      // enabled" breakdown; the SettlementCalculator overrides at runtime.
-      const hasRecyclablesOutput = outputs.some(o => o.id === recyclablesProductId);
-      if (hasRecyclablesOutput) {
-        const totalMaterialSplit: RecyclablesMaterialSplit = {};
-        for (const input of inputs) {
-          const inputSplit = recyclablesSourceMaterialSplit[input.id as ProductId];
-          if (!inputSplit) continue;
-          for (const [material, qtyPerUnit] of Object.entries(inputSplit) as [RecyclablesMaterial, Big][]) {
-            if (!qtyPerUnit) continue;
-            const scrapQty = qtyPerUnit.mul(input.quantity);
-            totalMaterialSplit[material as RecyclablesMaterial] = (totalMaterialSplit[material as RecyclablesMaterial] ?? Big(0)).plus(scrapQty);
-          }
-        }
-        for (const [material, scrapQty] of Object.entries(totalMaterialSplit) as [RecyclablesMaterial, Big][]) {
-          if (!scrapQty || scrapQty.eq(0)) continue;
-          const productName = recyclablesMaterialToProductName[material as RecyclablesMaterial];
-          const scrapProduct = products.get(productName);
-          if (!scrapProduct) {
-            console.warn(`Scrap product "${productName}" not found in product data, skipping recyclables breakdown for material "${material}"`);
-            continue;
-          }
-          scrapProduct.recipes.output.push(newRecipeId);
-          outputs.push({
-            id: scrapProduct.id,
-            quantity: scrapQty.toNumber(),
-          });
-        }
-      }
 
       let tierId = undefined as string | undefined;
       const dedupKey = makeRecipeDeduplicationKey(inputs, outputs);

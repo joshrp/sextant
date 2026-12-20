@@ -844,6 +844,27 @@ describe("Import Export", () => {
       expect(result.zoneModifiers?.get("Steel Zone")).toEqual(customModifiers);
     });
 
+    test("round-trip with a recycling mix: keeps the shares, and only the mix counts as non-default", async () => {
+      const factory: GraphCoreData = { name: "Mix Test", nodes: [], edges: [], goals: [] };
+      const mixModifiers = {
+        ...DEFAULT_ZONE_MODIFIERS,
+        recyclingMix: { Product_MechanicalParts: { "MechPartsIronAssembly@AssemblyRoboticT2": 25, "MechPartsSteelAssembly@AssemblyRoboticT2": 75 } },
+      };
+      const bulk = imex.minifyBulk([{ state: factory, zoneName: "Parts Zone" }], { "Parts Zone": mixModifiers });
+      expect(bulk.zones?.["Parts Zone"]).toBeDefined();
+
+      const result = await imex.decompressBulk(await imex.compressBulk(bulk));
+      expect(result.zoneModifiers?.get("Parts Zone")).toEqual(mixModifiers);
+    });
+
+    test("an empty recycling mix is still all-default", () => {
+      const factory: GraphCoreData = { name: "Empty Mix", nodes: [], edges: [], goals: [] };
+      const bulk = imex.minifyBulk([{ state: factory, zoneName: "Zone A" }], {
+        "Zone A": { ...DEFAULT_ZONE_MODIFIERS, recyclingMix: { Product_MechanicalParts: {} } },
+      });
+      expect(bulk.zones).toBeUndefined();
+    });
+
     test("all-default modifiers: zones field omitted, zoneModifiers undefined after round-trip", async () => {
       const factory: GraphCoreData = {
         name: "Default Mods",

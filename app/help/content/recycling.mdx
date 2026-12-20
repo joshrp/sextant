@@ -1,23 +1,49 @@
-# Why are there no Waste Sorters?
-Recycling in COI is complicated. The short version is that turning recycling into scrap in the game is global. Any waste sorters on the map can output scrap that any other waste sorter has processed.
+# Recycling
 
-To model this helpfully, any recipe that produces recycling will produce both the relevant scrap outputs and an optional recycling output. The scrap outputs are based on your efficiency [settings](settings/modifiers). 
+In the game, a product that is consumed or destroyed can return part of its material as Recyclables. A Waste Sorting Plant later sorts Recyclables into scrap: iron scrap, copper scrap, aluminum scrap, gold scrap and broken glass.
 
-Use the recycling output if you want to track througput needs for trains, shredders etc.
+The scrap a Recyclables unit sorts into depends on what was recycled. The game records the material content of each product, based on the recipes that made it, and adds that content to the Recyclables.
 
-Use the scrap outputs if you want to model your scrap usage and how that impacts raw material needs.
+The [Recyclables wiki page](https://wiki.coigame.com/Recyclables) has more detail.
 
-## Understanding Recycling in COI
+## How the calculator models it
 
-Due to the way Recycling works in Captain of Industry, there are some unintuitive aspects to calculating the scrap produced by waste sorters processing Recycling materials.
+The calculator puts the scrap on the recipe that produces the Recyclables, not on the Waste Sorting Plant. For example, a maintenance depot that produces Recyclables also lists the iron scrap, copper scrap and other scrap that those Recyclables sort into.
 
-The [Wiki Page](https://wiki.coigame.com/Recyclables) is a good start for understanding how Recycling works in the game.
+Each of these recipes has two kinds of output:
 
-The key points are:
+ - **Scrap outputs**: the scrap the Recyclables sort into. Use these to plan scrap use and its effect on raw material needs.
+ - **Recyclables output** (optional): use this to plan transport, pressing and sorting capacity.
 
- - Recycling is output as a single item in game but it's a wrapper of the materials that were recycled. The amount is determined by your recycling efficiency (Research & Edicts) **at the time of creation, not processing**. 
- - Recycling is global. Whenever a Waste Sorter processes Recycling, it contributes to the global pool of recyclables, which is then distributed to all Waste Sorters output. **One waste sorter across the map could output scrap aluminium despite only ever processing maintainance waste!** This is a key point to understand as it means recycling should not happen isolated. 
+Scrap amounts are scaled by the recycling efficiency in the zone [settings](settings/modifiers). The game applies the efficiency when the Recyclables are produced, not when they are sorted.
 
-To model this usefully, all buildings that produce recycling will produce **both** their relevant scrap outputs **AND** an optional Recycling output. The Scrap (iron, copper etc.) that is produced is on your efficiency settings (TODO::link to settings page here?).
+## Products made more than one way
 
+Some products recycle into different scrap depending on the recipe that made them:
 
+| Product | Recipe | Scrap per unit |
+|---|---|---|
+| Mechanical parts | From steel | 1 iron |
+| Mechanical parts | From iron | 1.25 iron |
+| Microchips | Microchip machine II | 0.5 gold |
+| Microchips | Microchip machine | 0.67 gold |
+| Fission product | Nuclear reprocessing (4 recipes) | 0.5 to 2 iron |
+
+Scrap amounts are at 100% recycling efficiency.
+
+The game does not track this per item. It keeps one average per product across the whole island, weighted by how much each recipe has produced. If 25% of your mechanical parts are made from iron, every mechanical part recycles as 25% iron-made.
+
+### Recycling Recipe Mix setting
+
+The zone [settings](settings/modifiers) have a **Recycling Recipe Mix** section under Recycling, with one entry per product. Each entry lists:
+
+ - the recipes that make the product, and the scrap one unit made by each recipe gives,
+ - the recycled products whose scrap it changes,
+ - the scrap per unit for the current mix.
+
+Set a share for each recipe:
+
+ - If you use one recipe, set it to 100%.
+ - If you use several, set the proportion each one produces. Shares are relative and do not need to add up to 100%.
+
+With no shares set, the calculator uses the recipe that gives the least scrap. The setting is per zone.

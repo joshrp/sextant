@@ -6,7 +6,8 @@ import type { Node } from '@xyflow/react';
 import { formatNumber } from '~/uiUtils';
 import { ProductId, type Recipe, type RecipeId } from '../loadJsonData';
 import { getProductCategory, isFoodCategory, type SettlementCategory } from '../settlementCategories';
-import { recyclablesProductId, totalRecyclablesOutput, materialSplitForProduct, type RecyclablesMaterialSplit, recyclablesMaterialToProductName } from '../recyclables';
+import { recyclablesProductId, recyclablesForScrap, scrapFromInputs, scrapMaterial } from '../recyclables';
+import { contentFor } from '../recyclingMix';
 import Big from "big.js"
 import type { ZoneModifiers } from '~/context/zoneModifiers';
 
@@ -178,24 +179,12 @@ export const SettlementCalculator = (
     inputRatios[input.product.id] = baseQty;
   });
 
-  // Compute per-material scrap breakdown from enabled inputs
-  const totalScrapSplit: RecyclablesMaterialSplit = {};
-  for (const [productId, rate] of Object.entries(inputRatios) as [ProductId, Big][]) {
-    if (!rate || rate.eq(0)) continue;
-    const split = materialSplitForProduct(productId, rate);
-    for (const [mat, qty] of Object.entries(split) as [keyof RecyclablesMaterialSplit, Big][]) {
-      if (!qty) continue;
-      totalScrapSplit[mat] = (totalScrapSplit[mat] ?? Big(0)).plus(qty);
-    }
-  }
-
-  // Build a lookup from scrap product name → ProductId for matching
-  const scrapNameToProductId = new Map<string, ProductId>();
-  for (const output of recipe.outputs) {
-    if (output.product.isScrap) {
-      scrapNameToProductId.set(output.product.name, output.product.id);
-    }
-  }
+  // Scrap from the enabled inputs, at the zone's recycling efficiency
+  const totalScrapSplit = scrapFromInputs(
+    recipe.inputs.map(input => ({ product: input.product, rate: inputRatios[input.product.id] ?? Big(0) })),
+    modifiers.recyclingEfficiency,
+    contentFor(modifiers.recyclingMix),
+  );
 
   recipe.outputs.forEach(output => {
     let baseQty = Big(output.quantity);
@@ -205,18 +194,13 @@ export const SettlementCalculator = (
     }
 
     if (output.product.id === recyclablesProductId) {
-      baseQty = baseQty.plus(totalRecyclablesOutput(inputRatios)).mul(modifiers.recyclingEfficiency / 0.60);
+      baseQty = recyclablesForScrap(totalScrapSplit);
     }
 
     // Override scrap breakdown outputs with dynamic values from enabled inputs
     if (output.product.isScrap) {
-      const material = Object.entries(recyclablesMaterialToProductName)
-        .find(([, name]) => name === output.product.name)?.[0] as keyof RecyclablesMaterialSplit | undefined;
-      if (material && totalScrapSplit[material]) {
-        baseQty = totalScrapSplit[material]!.mul(modifiers.recyclingEfficiency / 0.60);
-      } else {
-        baseQty = Big(0);
-      }
+      const material = scrapMaterial(output.product.name);
+      baseQty = (material && totalScrapSplit[material]) || Big(0);
     }
 
     if (output.product.id === ProductId('Product_WasteWater')) {
@@ -275,6 +259,7 @@ export const RecipeNodeCalculator = (
   runCount: number,
   modifiers: ZoneModifiers
 ) => {
+  const makesRecyclables = recipe.outputs.some(o => o.product.id === recyclablesProductId);
 
   return {
     productInput: (productId: ProductId): number => {
@@ -291,14 +276,14 @@ export const RecipeNodeCalculator = (
       // When recycling is disabled, scrap outputs are zeroed
       if (nodeOptions?.useRecycling === false && output.product.isScrap) return 0;
       let qty = output.quantity;
-      if (output.product.id === recyclablesProductId) {
-        // Add up the scrap values from inputs to get the total recyclables output, then apply efficiency modifier
-        qty = totalRecyclablesOutput(Object.fromEntries(recipe.inputs.map(i => [i.product.id, i.quantity]))).toNumber();
-      }
-
-      if (output.product.isScrap || output.product.id === recyclablesProductId) {
-        // Data values are at 60% efficiency — scale to zone modifier level
-        qty *= modifiers.recyclingEfficiency / 0.60;
+      if (makesRecyclables && (output.product.isScrap || output.product.id === recyclablesProductId)) {
+        // Worked out from what the inputs are made of, at the zone's recycling efficiency.
+        // Other scrap, like the broken glass from casting glass, is a plain output.
+        const scrap = scrapFromInputs(recipe.inputs.map(i => ({ product: i.product, rate: Big(i.quantity) })), modifiers.recyclingEfficiency, contentFor(modifiers.recyclingMix));
+        const material = scrapMaterial(output.product.name);
+        qty = output.product.id === recyclablesProductId
+          ? recyclablesForScrap(scrap).toNumber()
+          : (material && scrap[material]?.toNumber()) || 0;
       }
 
       if (recipe.isMaintenanceProducer) qty *= modifiers.maintenanceOutput;

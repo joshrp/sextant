@@ -8,6 +8,7 @@ import useFactory from "~/context/FactoryContext";
 import usePlanner, { usePlannerStore } from "~/context/PlannerContext";
 import { default as useProductionMatrix } from "~/context/ZoneContext";
 import { getLastSettingsTab, setLastSettingsTab } from "~/context/viewState";
+import { changedModifiers } from "~/context/zoneModifiers";
 // import { loadData } from "~/factory/graph/loadJsonData";
 import { isRecipeNode } from "~/factory/graph/nodes";
 import { getRecipeInputs, getRecipeOutputs } from "~/gameData/utils";
@@ -77,9 +78,7 @@ export default function FactorySettings() {
   return (
     <SelectorDialog isOpen={true} setIsOpen={() => {
       const currentModifiers = zoneStore.getState().modifiers;
-      const changed = Object.keys(currentModifiers).some(
-        k => currentModifiers[k as keyof typeof currentModifiers] !== initialModifiers.current[k as keyof typeof initialModifiers.current]
-      );
+      const changed = changedModifiers(currentModifiers, initialModifiers.current).length > 0;
       if (changed) factoryStore.getState().graphUpdateAction();
       navigate('../');
     }} title="Settings"

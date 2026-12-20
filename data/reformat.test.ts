@@ -1,6 +1,5 @@
 import { parseData, ProductId, type GameData, type RecipeId } from "~/factory/graph/loadJsonData";
 import { getDataFromRaw, writeRawData } from "./reformat";
-import { recyclablesSourceMaterialSplit } from "~/factory/graph/recyclables";
 
 import { beforeAll, describe, expect, test } from 'vitest';
 
@@ -144,6 +143,9 @@ describe("Check refomatted data", () => {
         if (isBreeder0x && isBlanketOrEnriched) continue; // There's always an exception to the rule...
         if (isHousing) continue; // Housing recipes have zero outputs
         if (recipe.type === "thermal-storage") continue; // Thermal storage water quantities are dynamic; computed by ThermalStorageCalculator
+        // The game sorts each recyclable into what it holds, so the sorting plant's scrap outputs export
+        // as 0. The calculator puts that scrap on the recipe that made the recyclables instead.
+        if (recipe.machine === "WasteSortingPlant") continue;
         expect(output.quantity, `Output ${output.id} in recipe ${recipe.id} has invalid quantity`).toBeGreaterThan(0);
       }
     }
@@ -410,7 +412,7 @@ describe("Check parsed data", () => {
       if (!recyclablesOut || recyclablesOut.quantity === 0) return;
 
       // Only expect breakdown outputs if at least one input has a known material split
-      const inputsWithBreakdown = recipe.inputs.filter(i => recyclablesSourceMaterialSplit[i.product.id]);
+      const inputsWithBreakdown = recipe.inputs.filter(i => i.product.recyclableContent);
       if (inputsWithBreakdown.length === 0) return;
 
       // Every such recipe must have at least one scrap output
@@ -432,6 +434,15 @@ describe("Check parsed data", () => {
     });
   });
 
+  test("Traced recycling content per product", () => {
+    // Worked out from the recipes, per unit at 100% efficiency. A change here is a game rebalance or a
+    // tracing change, so check it against the game before updating the snapshot.
+    const content = Object.fromEntries([...loadedData.products.values()]
+      .filter(p => p.recyclableContent)
+      .map(p => [p.id, p.recyclableContent]));
+    expect(content).toMatchSnapshot();
+  });
+
   test("Settlement recipes should have material breakdown outputs for recyclables", () => {
     const { recipes } = loadedData;
     const scrapProductIds = new Set([
@@ -445,7 +456,7 @@ describe("Check parsed data", () => {
       if (!recyclablesOut) return;
 
       // Settlements should have scrap breakdown outputs if any input has a known material split
-      const inputsWithBreakdown = recipe.inputs.filter(i => recyclablesSourceMaterialSplit[i.product.id]);
+      const inputsWithBreakdown = recipe.inputs.filter(i => i.product.recyclableContent);
       if (inputsWithBreakdown.length === 0) return;
 
       const breakdownOutputs = recipe.outputs.filter(o => o.product.isScrap && scrapProductIds.has(o.product.id));

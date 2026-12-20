@@ -8,6 +8,8 @@ export const MachineId = (id: string) => id as MachineId;
 export const CategoryId = (id: string) => id as CategoryId;
 
 import untyped from "../../gameData";
+import type { RecyclingOption } from './recyclableContent';
+import type { RecyclableContent } from "./recyclables";
 
 export type GameData = {
   machines: Record<MachineId, MachineSerialized>  ;
@@ -91,6 +93,14 @@ export type ProductBase = {
   transport: "Flat" | "Loose" | "Pipe" | "Molten" | "Virtual"; // How this product is transported
   /** Whether this product is a scrap material (iron scrap, copper scrap, etc.) */
   isScrap?: boolean;
+  /** What one unit recycles into at 100% efficiency, for products used by a recipe that makes recyclables. */
+  recyclableContent?: RecyclableContent;
+  /** What one unit always recycles into, whatever made it, e.g. steel is 2 iron scrap. */
+  recyclesInto?: { id: ProductId; quantity: number };
+  /** False when it doesn't carry what it was made from: fluids, virtual products, coal... */
+  tracksSources?: false;
+  /** Made by recipes that give different recycling content: the options, least content first. */
+  recyclingOptions?: RecyclingOption[];
 }
 
 export type ProductSerialized = ProductBase & {

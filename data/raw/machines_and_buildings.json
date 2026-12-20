@@ -1,4 +1,4 @@
-{"game_version":"0.8.8.0","machines_and_buildings":[{
+{"game_version":"0.8.9.0","machines_and_buildings":[{
 "id":"TurbineSuperPress","name":"Super-pressure turbine","category":"General","next_tier":"","workers":1,"maintenance_cost_units":"Maintenance II","maintenance_cost_quantity":3,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"","storage_capacity":0,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/TurbineSuperPress.png","build_costs":[{
 "product":"Construction Parts IV","quantity":40
 }
@@ -6428,7 +6428,7 @@
 ],"footprint":[21,3]
 }
 ,{
-"id":"Flare","name":"Flare","category":"Derivatives","next_tier":"","workers":1,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"","storage_capacity":0,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/Flare.png","build_costs":[{
+"id":"Flare","name":"Flare","category":"Fluid","next_tier":"","workers":1,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"","storage_capacity":0,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/Flare.png","build_costs":[{
 "product":"Construction Parts","quantity":10
 }
 ],"recipes":[{
@@ -8003,7 +8003,7 @@
 ],"footprint":[61,41]
 }
 ,{
-"id":"FarmT2","name":"Irrigated Farm","category":"Food production","next_tier":"FarmT3","workers":10,"maintenance_cost_units":"Maintenance I","maintenance_cost_quantity":2,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"","storage_capacity":0,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/FarmT2.png","build_costs":[{
+"id":"FarmT2","name":"Irrigated farm","category":"Food production","next_tier":"FarmT3","workers":10,"maintenance_cost_units":"Maintenance I","maintenance_cost_quantity":2,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"","storage_capacity":0,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/FarmT2.png","build_costs":[{
 "product":"Construction Parts II","quantity":60
 }
 ],"recipes":[{
@@ -8642,7 +8642,16 @@
 ,{
 "product":"Concrete slab","quantity":500
 }
-],"recipes":[],"footprint":[16,16]
+],"recipes":[{
+"id":"NuclearWasteStorage_FissionProduct","name":"NuclearWasteStorage_FissionProduct","duration":72000,"power_multiplier":1.00,"inputs":[{
+"name":"Fission product","quantity":1
+}
+],"outputs":[{
+"name":"Retired waste","quantity":1
+}
+]
+}
+],"footprint":[16,16]
 }
 ,{
 "id":"HousingT4","name":"Housing IV","category":"Housing & services","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"","storage_capacity":400,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/HousingT4.png","build_costs":[{

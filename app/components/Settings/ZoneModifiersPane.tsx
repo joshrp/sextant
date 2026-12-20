@@ -2,14 +2,15 @@ import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import { default as useProductionZone, useProductionZoneStore } from '~/context/ZoneContext';
 import { usePlannerStore } from '~/context/PlannerContext';
 import {
-  DEFAULT_ZONE_MODIFIERS,
+  isDefaultModifiers,
   MODIFIER_GROUP_LABELS,
   MODIFIER_GROUP_ORDER,
   MODIFIER_META,
   type ModifierGroup,
-  type ZoneModifiers,
+  type NumericModifierKey,
 } from '~/context/zoneModifiers';
 import { uiIcon } from '~/uiUtils';
+import RecyclingMixSection from './RecyclingMixSection';
 
 // ─── Header ───────────────────────────────────────────────────────────────────
 
@@ -53,7 +54,7 @@ function Header() {
 
 // ─── Modifier Row ─────────────────────────────────────────────────────────────
 
-function ModifierRow({ modKey }: { modKey: keyof ZoneModifiers }) {
+function ModifierRow({ modKey }: { modKey: NumericModifierKey }) {
   const meta = MODIFIER_META[modKey];
   const value = useProductionZoneStore(state => state.modifiers[modKey]);
   const setModifier = useProductionZoneStore(state => state.setModifier);
@@ -144,7 +145,7 @@ function ModifierRow({ modKey }: { modKey: keyof ZoneModifiers }) {
 
 // ─── Modifier Group ───────────────────────────────────────────────────────────
 
-function ModifierGroupSection({ group, keys }: { group: ModifierGroup; keys: (keyof ZoneModifiers)[] }) {
+function ModifierGroupSection({ group, keys }: { group: ModifierGroup; keys: NumericModifierKey[] }) {
   return (
     <tbody>
       <tr>
@@ -168,7 +169,7 @@ function ModifierGroupSection({ group, keys }: { group: ModifierGroup; keys: (ke
 // Static grouping derived from constant metadata — computed once at module level
 const grouped = MODIFIER_GROUP_ORDER.map(group => ({
   group,
-  keys: (Object.keys(MODIFIER_META) as (keyof ZoneModifiers)[]).filter(
+  keys: (Object.keys(MODIFIER_META) as NumericModifierKey[]).filter(
     k => MODIFIER_META[k].group === group
   ),
 }));
@@ -177,16 +178,21 @@ export default function ZoneModifiersPane() {
   const modifiers = useProductionZoneStore(state => state.modifiers);
   const resetModifiers = useProductionZoneStore(state => state.resetModifiers);
 
-  const isModified = (Object.keys(modifiers) as (keyof ZoneModifiers)[]).some(
-    k => modifiers[k] !== DEFAULT_ZONE_MODIFIERS[k]
-  );
+  const isModified = !isDefaultModifiers(modifiers);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6">
       <Header />
 
+      {/* The recycling mix needs the full width, so it sits between two tables */}
       <table className="w-full border-collapse">
-        {grouped.map(({ group, keys }) => (
+        {grouped.filter(g => g.group === 'recycling').map(({ group, keys }) => (
+          <ModifierGroupSection key={group} group={group} keys={keys} />
+        ))}
+      </table>
+      <RecyclingMixSection />
+      <table className="w-full border-collapse">
+        {grouped.filter(g => g.group !== 'recycling').map(({ group, keys }) => (
           <ModifierGroupSection key={group} group={group} keys={keys} />
         ))}
       </table>

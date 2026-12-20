@@ -31,7 +31,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_MechPower": {
       "id": "Product_Virtual_MechPower",
@@ -62,7 +63,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_Computing": {
       "id": "Product_Virtual_Computing",
@@ -90,7 +92,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_Upoints": {
       "id": "Product_Virtual_Upoints",
@@ -114,7 +117,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_Heat": {
       "id": "Product_Virtual_Heat",
@@ -144,7 +148,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_MaintenanceT1": {
       "id": "Product_Virtual_MaintenanceT1",
@@ -170,7 +175,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_MaintenanceT2": {
       "id": "Product_Virtual_MaintenanceT2",
@@ -195,7 +201,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_MaintenanceT3": {
       "id": "Product_Virtual_MaintenanceT3",
@@ -220,7 +227,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_SpaceResearchPoints": {
       "id": "Product_Virtual_SpaceResearchPoints",
@@ -246,7 +254,8 @@
           "BalancerVirtual",
           "SpaceStation"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Wood": {
       "id": "Product_Wood",
@@ -289,6 +298,10 @@
           "BalancerFlat",
           "Contract"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Wood",
+        "quantity": 1
       }
     },
     "Product_Woodchips": {
@@ -317,7 +330,8 @@
         "output": [
           "BalancerLoose"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Fertilizer": {
       "id": "Product_Fertilizer",
@@ -377,7 +391,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Fertilizer2": {
       "id": "Product_Fertilizer2",
@@ -436,7 +451,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_FertilizerOrganic": {
       "id": "Product_FertilizerOrganic",
@@ -496,7 +512,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_TreeSapling": {
       "id": "Product_TreeSapling",
@@ -642,7 +659,8 @@
         "output": [
           "BalancerLoose"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Sludge": {
       "id": "Product_Sludge",
@@ -917,7 +935,8 @@
           "BalancerLoose",
           "Contract"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Graphite": {
       "id": "Product_Graphite",
@@ -1135,6 +1154,11 @@
         ],
         "output": [
           "ShreddingIronScrap@Shredder",
+          "WasteSortingPlant@WasteSortingPlant",
+          "WasteSortingPlant1@WasteSortingPlant",
+          "Balancer_Product_IronScrap",
+          "ShreddingRetiredWaste@Shredder",
+          "ShreddingPolyCells@Shredder",
           "MaintenanceT1Recycling@MaintenanceDepotT1",
           "MaintenanceT2Recycling@MaintenanceDepotT2",
           "MaintenanceT3Recycling@MaintenanceDepotT3",
@@ -1145,10 +1169,7 @@
           "HousingT4_Workers@HousingT4",
           "HousingT3_Workers@HousingT3",
           "HousingT2_Workers@HousingT2",
-          "Housing_Workers@Housing",
-          "WasteSortingPlant@WasteSortingPlant",
-          "WasteSortingPlant1@WasteSortingPlant",
-          "Balancer_Product_IronScrap"
+          "Housing_Workers@Housing"
         ]
       },
       "machines": {
@@ -1287,6 +1308,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_IronScrap",
+        "quantity": 1
       }
     },
     "Product_Steel": {
@@ -1357,6 +1382,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_IronScrap",
+        "quantity": 2
       }
     },
     "Product_CopperOre": {
@@ -1440,6 +1469,9 @@
         ],
         "output": [
           "ShreddingCopperScrap@Shredder",
+          "WasteSortingPlant@WasteSortingPlant",
+          "WasteSortingPlant1@WasteSortingPlant",
+          "Balancer_Product_CopperScrap",
           "MaintenanceT1Recycling@MaintenanceDepotT1",
           "MaintenanceT2Recycling@MaintenanceDepotT2",
           "MaintenanceT3Recycling@MaintenanceDepotT3",
@@ -1450,10 +1482,7 @@
           "HousingT4_Workers@HousingT4",
           "HousingT3_Workers@HousingT3",
           "HousingT2_Workers@HousingT2",
-          "Housing_Workers@Housing",
-          "WasteSortingPlant@WasteSortingPlant",
-          "WasteSortingPlant1@WasteSortingPlant",
-          "Balancer_Product_CopperScrap"
+          "Housing_Workers@Housing"
         ]
       },
       "machines": {
@@ -1595,6 +1624,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_CopperScrap",
+        "quantity": 1
       }
     },
     "Product_Bauxite": {
@@ -1682,7 +1715,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_HydratedAlumina": {
       "id": "Product_HydratedAlumina",
@@ -1755,13 +1789,13 @@
         ],
         "output": [
           "ShreddingAluminumScrap@Shredder",
+          "WasteSortingPlant@WasteSortingPlant",
+          "WasteSortingPlant1@WasteSortingPlant",
+          "Balancer_Product_AluminumScrap",
           "HousingT4_Workers@HousingT4",
           "HousingT3_Workers@HousingT3",
           "HousingT2_Workers@HousingT2",
-          "Housing_Workers@Housing",
-          "WasteSortingPlant@WasteSortingPlant",
-          "WasteSortingPlant1@WasteSortingPlant",
-          "Balancer_Product_AluminumScrap"
+          "Housing_Workers@Housing"
         ]
       },
       "machines": {
@@ -1861,6 +1895,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_AluminumScrap",
+        "quantity": 1
       }
     },
     "Product_TitaniumOre": {
@@ -1969,7 +2007,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_TitaniumChloridePure": {
       "id": "Product_TitaniumChloridePure",
@@ -1995,7 +2034,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_TitaniumSponge": {
       "id": "Product_TitaniumSponge",
@@ -2227,15 +2267,15 @@
         ],
         "output": [
           "ShreddingGoldScrap@Shredder",
+          "WasteSortingPlant@WasteSortingPlant",
+          "WasteSortingPlant1@WasteSortingPlant",
+          "Balancer_Product_GoldScrap",
           "MaintenanceT3Recycling@MaintenanceDepotT3",
           "ResearchLab51@ResearchLab5",
           "HousingT4_Workers@HousingT4",
           "HousingT3_Workers@HousingT3",
           "HousingT2_Workers@HousingT2",
-          "Housing_Workers@Housing",
-          "WasteSortingPlant@WasteSortingPlant",
-          "WasteSortingPlant1@WasteSortingPlant",
-          "Balancer_Product_GoldScrap"
+          "Housing_Workers@Housing"
         ]
       },
       "machines": {
@@ -2289,6 +2329,10 @@
           "BalancerFlat",
           "Contract"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_GoldScrap",
+        "quantity": 1
       }
     },
     "Product_GoldScrapPressed": {
@@ -2418,6 +2462,10 @@
         ],
         "output": [
           "GlassCastingT1@GlassMakerT1",
+          "WasteSortingPlant@WasteSortingPlant",
+          "WasteSortingPlant1@WasteSortingPlant",
+          "Balancer_Product_BrokenGlass",
+          "ShreddingPolyCells@Shredder",
           "MaintenanceT2Recycling@MaintenanceDepotT2",
           "MaintenanceT3Recycling@MaintenanceDepotT3",
           "ResearchLab31@ResearchLab3",
@@ -2426,10 +2474,7 @@
           "HousingT4_Workers@HousingT4",
           "HousingT3_Workers@HousingT3",
           "HousingT2_Workers@HousingT2",
-          "Housing_Workers@Housing",
-          "WasteSortingPlant@WasteSortingPlant",
-          "WasteSortingPlant1@WasteSortingPlant",
-          "Balancer_Product_BrokenGlass"
+          "Housing_Workers@Housing"
         ]
       },
       "machines": {
@@ -2438,31 +2483,6 @@
         ],
         "output": [
           "BalancerLoose"
-        ]
-      },
-      "isScrap": true
-    },
-    "Product_BrokenGlassPressed": {
-      "id": "Product_BrokenGlassPressed",
-      "name": "Broken glass pressed",
-      "icon": "brokenglasspressed.png",
-      "color": "#FFFFFF",
-      "transport": "Flat",
-      "unit": "",
-      "recipes": {
-        "input": [
-          "Balancer_Product_BrokenGlassPressed"
-        ],
-        "output": [
-          "Balancer_Product_BrokenGlassPressed"
-        ]
-      },
-      "machines": {
-        "input": [
-          "BalancerFlat"
-        ],
-        "output": [
-          "BalancerFlat"
         ]
       },
       "isScrap": true
@@ -2509,6 +2529,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_BrokenGlass",
+        "quantity": 1
       }
     },
     "Product_GlassMix": {
@@ -2710,7 +2734,8 @@
         "output": [
           "BalancerFlat"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Plutonium": {
       "id": "Product_Plutonium",
@@ -2739,7 +2764,8 @@
         "output": [
           "BalancerFlat"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_UraniumDepleted": {
       "id": "Product_UraniumDepleted",
@@ -2851,6 +2877,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_IronScrap",
+        "quantity": 0.5
       }
     },
     "Product_SpentMox": {
@@ -2877,6 +2907,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_IronScrap",
+        "quantity": 1
       }
     },
     "Product_FissionProduct": {
@@ -2888,6 +2922,7 @@
       "unit": "",
       "recipes": {
         "input": [
+          "NuclearWasteStorage_FissionProduct@NuclearWasteStorage",
           "Balancer_Product_FissionProduct"
         ],
         "output": [
@@ -2905,7 +2940,45 @@
         "output": [
           "BalancerFlat"
         ]
-      }
+      },
+      "recyclingOptions": [
+        {
+          "id": "SpentFuelToBlanket@NuclearReprocessingPlant",
+          "recipes": [
+            "SpentFuelToBlanket@NuclearReprocessingPlant"
+          ],
+          "content": {
+            "iron": 0.5
+          }
+        },
+        {
+          "id": "SpentMoxToBlanket@NuclearReprocessingPlant",
+          "recipes": [
+            "SpentMoxToBlanket@NuclearReprocessingPlant"
+          ],
+          "content": {
+            "iron": 1
+          }
+        },
+        {
+          "id": "CoreFuelReprocessing@NuclearReprocessingPlant",
+          "recipes": [
+            "CoreFuelReprocessing@NuclearReprocessingPlant"
+          ],
+          "content": {
+            "iron": 1
+          }
+        },
+        {
+          "id": "SpentFuelReprocessing@NuclearReprocessingPlant",
+          "recipes": [
+            "SpentFuelReprocessing@NuclearReprocessingPlant"
+          ],
+          "content": {
+            "iron": 2
+          }
+        }
+      ]
     },
     "Product_RetiredWaste": {
       "id": "Product_RetiredWaste",
@@ -2920,6 +2993,7 @@
           "Balancer_Product_RetiredWaste"
         ],
         "output": [
+          "NuclearWasteStorage_FissionProduct@NuclearWasteStorage",
           "Balancer_Product_RetiredWaste"
         ]
       },
@@ -2930,6 +3004,9 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "iron": 0.5
       }
     },
     "Product_CoreFuel": {
@@ -2961,7 +3038,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_CoreFuelDirty": {
       "id": "Product_CoreFuelDirty",
@@ -2989,7 +3067,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_BlanketFuel": {
       "id": "Product_BlanketFuel",
@@ -3023,7 +3102,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_BlanketFuelEnriched": {
       "id": "Product_BlanketFuelEnriched",
@@ -3054,7 +3134,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Quartz": {
       "id": "Product_Quartz",
@@ -3447,7 +3528,8 @@
           "BalancerPipe",
           "ThermalStorage"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_ChilledWater": {
       "id": "Product_ChilledWater",
@@ -3473,7 +3555,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Seawater": {
       "id": "Product_Seawater",
@@ -3513,7 +3596,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Brine": {
       "id": "Product_Brine",
@@ -3553,7 +3637,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_WasteWater": {
       "id": "Product_WasteWater",
@@ -3587,7 +3672,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_ToxicSlurry": {
       "id": "Product_ToxicSlurry",
@@ -3615,7 +3701,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_PollutedWater": {
       "id": "Product_Virtual_PollutedWater",
@@ -3647,7 +3734,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_PollutedAir": {
       "id": "Product_Virtual_PollutedAir",
@@ -3692,7 +3780,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Chlorine": {
       "id": "Product_Chlorine",
@@ -3726,7 +3815,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_SteamSp": {
       "id": "Product_SteamSp",
@@ -3766,7 +3856,8 @@
           "BalancerPipe",
           "ThermalStorage"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_SteamHi": {
       "id": "Product_SteamHi",
@@ -3834,7 +3925,8 @@
           "BalancerPipe",
           "ThermalStorage"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_SteamLP": {
       "id": "Product_SteamLP",
@@ -3885,7 +3977,8 @@
           "BalancerPipe",
           "ThermalStorage"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_SteamDepleted": {
       "id": "Product_SteamDepleted",
@@ -3921,7 +4014,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Salt": {
       "id": "Product_Salt",
@@ -4048,7 +4142,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Recyclables": {
       "id": "Product_Recyclables",
@@ -4115,30 +4210,6 @@
         ]
       }
     },
-    "Product_MixedMinedMaterial": {
-      "id": "Product_MixedMinedMaterial",
-      "name": "Mixed mined material",
-      "icon": "mixedminedmaterial.png",
-      "color": "#FFFFFF",
-      "transport": "Loose",
-      "unit": "",
-      "recipes": {
-        "input": [
-          "Balancer_Product_MixedMinedMaterial"
-        ],
-        "output": [
-          "Balancer_Product_MixedMinedMaterial"
-        ]
-      },
-      "machines": {
-        "input": [
-          "BalancerLoose"
-        ],
-        "output": [
-          "BalancerLoose"
-        ]
-      }
-    },
     "Product_CrudeOil": {
       "id": "Product_CrudeOil",
       "name": "Crude oil",
@@ -4169,7 +4240,8 @@
           "BalancerPipe",
           "Contract"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Diesel": {
       "id": "Product_Diesel",
@@ -4208,7 +4280,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Naphtha": {
       "id": "Product_Naphtha",
@@ -4242,7 +4315,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_FuelGas": {
       "id": "Product_FuelGas",
@@ -4297,7 +4371,8 @@
           "BalancerPipe",
           "Contract"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Sulfur": {
       "id": "Product_Sulfur",
@@ -4369,7 +4444,8 @@
           "BalancerPipe",
           "Contract"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Ammonia": {
       "id": "Product_Ammonia",
@@ -4408,7 +4484,8 @@
           "BalancerPipe",
           "Contract"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Acid": {
       "id": "Product_Acid",
@@ -4455,7 +4532,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_HeavyOil": {
       "id": "Product_HeavyOil",
@@ -4485,7 +4563,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_MediumOil": {
       "id": "Product_MediumOil",
@@ -4512,7 +4591,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_LightOil": {
       "id": "Product_LightOil",
@@ -4540,7 +4620,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Plastic": {
       "id": "Product_Plastic",
@@ -4687,7 +4768,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Nitrogen": {
       "id": "Product_Nitrogen",
@@ -4718,7 +4800,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_CarbonDioxide": {
       "id": "Product_CarbonDioxide",
@@ -4760,7 +4843,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Ethanol": {
       "id": "Product_Ethanol",
@@ -4796,7 +4880,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Potato": {
       "id": "Product_Potato",
@@ -4838,6 +4923,10 @@
         "output": [
           "BalancerLoose"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Biomass",
+        "quantity": 1
       }
     },
     "Product_Corn": {
@@ -4884,6 +4973,10 @@
           "BalancerLoose",
           "Contract"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Biomass",
+        "quantity": 1
       }
     },
     "Product_Wheat": {
@@ -4925,6 +5018,10 @@
           "BalancerLoose",
           "Contract"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Biomass",
+        "quantity": 1
       }
     },
     "Product_Soybean": {
@@ -4964,6 +5061,10 @@
         "output": [
           "BalancerLoose"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Biomass",
+        "quantity": 1
       }
     },
     "Product_SugarCane": {
@@ -4998,6 +5099,10 @@
           "BalancerLoose",
           "Contract"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Biomass",
+        "quantity": 1
       }
     },
     "Product_Canola": {
@@ -5034,6 +5139,10 @@
         "output": [
           "BalancerLoose"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Biomass",
+        "quantity": 1
       }
     },
     "Product_Vegetables": {
@@ -5078,6 +5187,10 @@
           "BalancerFlat",
           "Contract"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Biomass",
+        "quantity": 1
       }
     },
     "Product_Fruit": {
@@ -5114,6 +5227,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Biomass",
+        "quantity": 1
       }
     },
     "Product_Poppy": {
@@ -5287,7 +5404,8 @@
         "output": [
           "BalancerLoose"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Eggs": {
       "id": "Product_Eggs",
@@ -5321,6 +5439,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Biomass",
+        "quantity": 1
       }
     },
     "Product_Tofu": {
@@ -5385,7 +5507,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Meat": {
       "id": "Product_Meat",
@@ -5575,7 +5698,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_CargoShip": {
       "id": "Product_CargoShip",
@@ -5599,7 +5723,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_ChickenCarcass": {
       "id": "Product_ChickenCarcass",
@@ -5629,6 +5754,10 @@
           "BalancerFlat",
           "Contract"
         ]
+      },
+      "recyclesInto": {
+        "id": "Product_Biomass",
+        "quantity": 1
       }
     },
     "Product_MeatTrimmings": {
@@ -5688,7 +5817,8 @@
         "output": [
           "BalancerLoose"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_CornMash": {
       "id": "Product_CornMash",
@@ -5714,7 +5844,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_HouseholdGoods": {
       "id": "Product_HouseholdGoods",
@@ -5751,6 +5882,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "glass": 0.5,
+        "iron": 0.5
       }
     },
     "Product_HouseholdAppliances": {
@@ -5786,6 +5921,11 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "copper": 1.4166666667,
+        "glass": 0.0833333333,
+        "iron": 0.6666666667
       }
     },
     "Product_ConsumerElectronics": {
@@ -5819,6 +5959,12 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "copper": 1.7222222222,
+        "gold": 0.1666666667,
+        "glass": 0.1666666667,
+        "aluminium": 0.5
       }
     },
     "Product_LuxuryGoods": {
@@ -5850,6 +5996,9 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "gold": 0.25
       }
     },
     "Product_ImportedGoods": {
@@ -6057,6 +6206,9 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "iron": 1
       }
     },
     "Product_MedicalSupplies2": {
@@ -6094,6 +6246,9 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "iron": 1
       }
     },
     "Product_MedicalSupplies3": {
@@ -6127,6 +6282,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "iron": 1.125,
+        "glass": 0.125
       }
     },
     "Product_Cement": {
@@ -6418,7 +6577,36 @@
         "output": [
           "BalancerFlat"
         ]
-      }
+      },
+      "recyclableContent": {
+        "iron": 1
+      },
+      "recyclingOptions": [
+        {
+          "id": "MechPartsSteelAssembly@AssemblyRoboticT2",
+          "recipes": [
+            "MechPartsSteelAssembly@AssemblyRoboticT2",
+            "MechPartsSteelAssembly@AssemblyRoboticT1",
+            "MechPartsSteelAssembly@AssemblyElectrifiedT2"
+          ],
+          "content": {
+            "iron": 1
+          }
+        },
+        {
+          "id": "MechPartsIronAssembly@AssemblyRoboticT2",
+          "recipes": [
+            "MechPartsIronAssembly@AssemblyRoboticT2",
+            "MechPartsIronAssembly@AssemblyRoboticT1",
+            "MechPartsIronAssembly@AssemblyElectrifiedT2",
+            "MechPartsIronAssembly@AssemblyElectrified",
+            "MechPartsIronAssembly@AssemblyManual"
+          ],
+          "content": {
+            "iron": 1.25
+          }
+        }
+      ]
     },
     "Product_VehicleParts": {
       "id": "Product_VehicleParts",
@@ -6546,6 +6734,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "iron": 0.6666666667,
+        "copper": 0.3333333333
       }
     },
     "Product_LabEquipment2": {
@@ -6579,6 +6771,11 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "iron": 0.6666666667,
+        "copper": 0.3333333333,
+        "glass": 0.3333333333
       }
     },
     "Product_LabEquipment3": {
@@ -6611,6 +6808,11 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "iron": 0.6666666667,
+        "copper": 0.7083333333,
+        "glass": 0.375
       }
     },
     "Product_LabEquipment4": {
@@ -6640,6 +6842,12 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "iron": 0.6666666667,
+        "copper": 1.3541666667,
+        "glass": 0.4375,
+        "gold": 0.0625
       }
     },
     "Product_RailParts": {
@@ -6745,6 +6953,9 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "copper": 1
       }
     },
     "Product_PCB": {
@@ -6824,6 +7035,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "glass": 0.25,
+        "copper": 2.25
       }
     },
     "Product_Electronics3": {
@@ -6859,6 +7074,11 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "copper": 5.1666666667,
+        "gold": 0.5,
+        "glass": 0.5
       }
     },
     "Product_Electronics4": {
@@ -7141,7 +7361,29 @@
         "output": [
           "BalancerFlat"
         ]
-      }
+      },
+      "recyclingOptions": [
+        {
+          "id": "MicrochipMachineT2_MicrochipProdStage3A@MicrochipMachineT2",
+          "recipes": [
+            "MicrochipMachineT2_MicrochipProdStage3A@MicrochipMachineT2"
+          ],
+          "content": {
+            "copper": 0.3333333333,
+            "gold": 0.1666666667
+          }
+        },
+        {
+          "id": "MicrochipMachine_MicrochipProdStage3A@MicrochipMachine",
+          "recipes": [
+            "MicrochipMachine_MicrochipProdStage3A@MicrochipMachine"
+          ],
+          "content": {
+            "copper": 0.3333333333,
+            "gold": 0.3333333333
+          }
+        }
+      ]
     },
     "Product_MicrochipsStage2A": {
       "id": "Product_MicrochipsStage2A",
@@ -7225,7 +7467,29 @@
         "output": [
           "BalancerFlat"
         ]
-      }
+      },
+      "recyclingOptions": [
+        {
+          "id": "MicrochipMachineT2_MicrochipProdStage3B@MicrochipMachineT2",
+          "recipes": [
+            "MicrochipMachineT2_MicrochipProdStage3B@MicrochipMachineT2"
+          ],
+          "content": {
+            "copper": 0.6666666667,
+            "gold": 0.3333333333
+          }
+        },
+        {
+          "id": "MicrochipMachine_MicrochipProdStage3B@MicrochipMachine",
+          "recipes": [
+            "MicrochipMachine_MicrochipProdStage3B@MicrochipMachine"
+          ],
+          "content": {
+            "copper": 0.6666666667,
+            "gold": 0.5
+          }
+        }
+      ]
     },
     "Product_MicrochipsStage3A": {
       "id": "Product_MicrochipsStage3A",
@@ -7398,6 +7662,10 @@
         "output": [
           "BalancerFlat"
         ]
+      },
+      "recyclableContent": {
+        "iron": 0.25,
+        "glass": 0.5
       }
     },
     "Product_SolarCellMono": {
@@ -7773,7 +8041,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_HydrogenFluoride": {
       "id": "Product_HydrogenFluoride",
@@ -7802,7 +8071,8 @@
         "output": [
           "BalancerPipe"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Waste": {
       "id": "Product_Waste",
@@ -7919,7 +8189,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_Wildcard": {
       "id": "Product_Virtual_Wildcard",
@@ -7943,7 +8214,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_Workers": {
       "id": "Product_Virtual_Workers",
@@ -7975,7 +8247,8 @@
           "HousingT4",
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_ResearchPoints": {
       "id": "Product_Virtual_ResearchPoints",
@@ -8005,7 +8278,8 @@
         "output": [
           "BalancerVirtual"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_RocketT1": {
       "id": "Product_RocketT1",
@@ -8038,7 +8312,8 @@
         "output": [
           "BalancerFlat"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_RocketT2": {
       "id": "Product_RocketT2",
@@ -8071,7 +8346,8 @@
         "output": [
           "BalancerFlat"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_SpaceStationParts1_AtStation": {
       "id": "Product_Virtual_SpaceStationParts1_AtStation",
@@ -8100,7 +8376,8 @@
           "BalancerVirtual",
           "RocketLaunchPad"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_SpaceStationParts2_AtStation": {
       "id": "Product_Virtual_SpaceStationParts2_AtStation",
@@ -8129,7 +8406,8 @@
           "BalancerVirtual",
           "RocketLaunchPad"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_CrewSupplies_AtStation": {
       "id": "Product_Virtual_CrewSupplies_AtStation",
@@ -8158,7 +8436,8 @@
           "BalancerVirtual",
           "RocketLaunchPad"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_Electronics4_AtStation": {
       "id": "Product_Virtual_Electronics4_AtStation",
@@ -8187,7 +8466,8 @@
           "BalancerVirtual",
           "RocketLaunchPad"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_AsteroidBoosterParts_AtStation": {
       "id": "Product_Virtual_AsteroidBoosterParts_AtStation",
@@ -8214,7 +8494,8 @@
           "BalancerVirtual",
           "RocketLaunchPad"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_SpaceProbeParts_AtStation": {
       "id": "Product_Virtual_SpaceProbeParts_AtStation",
@@ -8241,7 +8522,8 @@
           "BalancerVirtual",
           "RocketLaunchPad"
         ]
-      }
+      },
+      "tracksSources": false
     },
     "Product_Virtual_SpaceCrew_AtStation": {
       "id": "Product_Virtual_SpaceCrew_AtStation",
@@ -8270,7 +8552,8 @@
           "BalancerVirtual",
           "RocketLaunchPad"
         ]
-      }
+      },
+      "tracksSources": false
     }
   },
   "machines": {
@@ -11461,7 +11744,7 @@
     "Flare": {
       "id": "Flare",
       "name": "Flare",
-      "category_id": "Derivatives",
+      "category_id": "Fluid",
       "workers": 1,
       "recipes": [
         "FlareDiesel@Flare",
@@ -12054,7 +12337,7 @@
     },
     "FarmT2": {
       "id": "FarmT2",
-      "name": "Irrigated Farm",
+      "name": "Irrigated farm",
       "category_id": "Food production",
       "workers": 10,
       "recipes": [
@@ -13267,7 +13550,9 @@
       "name": "Radioactive waste storage",
       "category_id": "Nuclear",
       "workers": 10,
-      "recipes": [],
+      "recipes": [
+        "NuclearWasteStorage_FissionProduct@NuclearWasteStorage"
+      ],
       "buildCosts": [
         {
           "id": "Product_ConstructionParts3",
@@ -14135,7 +14420,6 @@
         "Balancer_Product_TitaniumAlloy",
         "Balancer_Product_Gold",
         "Balancer_Product_GoldScrapPressed",
-        "Balancer_Product_BrokenGlassPressed",
         "Balancer_Product_Glass",
         "Balancer_Product_UraniumEnriched",
         "Balancer_Product_UraniumEnriched20",
@@ -14298,7 +14582,6 @@
         "Balancer_Product_QuartzCrushed",
         "Balancer_Product_Salt",
         "Balancer_Product_Recyclables",
-        "Balancer_Product_MixedMinedMaterial",
         "Balancer_Product_Sulfur",
         "Balancer_Product_Potato",
         "Balancer_Product_Corn",
@@ -29742,7 +30025,11 @@
       "outputs": [
         {
           "id": "Product_Recyclables",
-          "quantity": 0
+          "quantity": 0.9
+        },
+        {
+          "id": "Product_IronScrap",
+          "quantity": 1.8
         }
       ],
       "isMaintenance": false,
@@ -29767,7 +30054,15 @@
       "outputs": [
         {
           "id": "Product_Recyclables",
-          "quantity": 0
+          "quantity": 1.35
+        },
+        {
+          "id": "Product_IronScrap",
+          "quantity": 0.9
+        },
+        {
+          "id": "Product_BrokenGlass",
+          "quantity": 1.8
         }
       ],
       "isMaintenance": false,
@@ -30293,7 +30588,7 @@
         },
         {
           "id": "Product_Recyclables",
-          "quantity": 0,
+          "quantity": 10.8,
           "optional": true
         },
         {
@@ -30364,7 +30659,7 @@
         },
         {
           "id": "Product_Recyclables",
-          "quantity": 0,
+          "quantity": 14.4,
           "optional": true
         },
         {
@@ -30372,12 +30667,12 @@
           "quantity": 10.8
         },
         {
-          "id": "Product_CopperScrap",
-          "quantity": 16.2
+          "id": "Product_BrokenGlass",
+          "quantity": 1.8
         },
         {
-          "id": "Product_BrokenGlass",
-          "quantity": 3.6
+          "id": "Product_CopperScrap",
+          "quantity": 16.2
         }
       ],
       "isMaintenance": false,
@@ -30410,7 +30705,7 @@
         },
         {
           "id": "Product_Recyclables",
-          "quantity": 0,
+          "quantity": 13.80000000006,
           "optional": true
         },
         {
@@ -30419,15 +30714,15 @@
         },
         {
           "id": "Product_CopperScrap",
-          "quantity": 18.6
+          "quantity": 18.60000000012
         },
         {
           "id": "Product_GoldScrap",
-          "quantity": 2.4
+          "quantity": 1.8
         },
         {
           "id": "Product_BrokenGlass",
-          "quantity": 3.6
+          "quantity": 1.8
         }
       ],
       "isMaintenance": false,
@@ -33172,7 +33467,7 @@
       "outputs": [
         {
           "id": "Product_Recyclables",
-          "quantity": 0,
+          "quantity": 1.8,
           "optional": true
         },
         {
@@ -33181,11 +33476,11 @@
         },
         {
           "id": "Product_IronScrap",
-          "quantity": 2.4
+          "quantity": 2.40000000012
         },
         {
           "id": "Product_CopperScrap",
-          "quantity": 1.2
+          "quantity": 1.19999999988
         }
       ],
       "isMaintenance": false,
@@ -33210,7 +33505,7 @@
       "outputs": [
         {
           "id": "Product_Recyclables",
-          "quantity": 0,
+          "quantity": 4.79999999988,
           "optional": true
         },
         {
@@ -33219,15 +33514,15 @@
         },
         {
           "id": "Product_IronScrap",
-          "quantity": 4.8
+          "quantity": 4.80000000024
         },
         {
           "id": "Product_CopperScrap",
-          "quantity": 2.4
+          "quantity": 2.39999999976
         },
         {
           "id": "Product_BrokenGlass",
-          "quantity": 2.4
+          "quantity": 2.39999999976
         }
       ],
       "isMaintenance": false,
@@ -33252,7 +33547,7 @@
       "outputs": [
         {
           "id": "Product_Recyclables",
-          "quantity": 0,
+          "quantity": 12.6,
           "optional": true
         },
         {
@@ -33261,15 +33556,15 @@
         },
         {
           "id": "Product_IronScrap",
-          "quantity": 9.6
+          "quantity": 9.60000000048
         },
         {
           "id": "Product_CopperScrap",
-          "quantity": 10.2
+          "quantity": 10.19999999952
         },
         {
           "id": "Product_BrokenGlass",
-          "quantity": 6
+          "quantity": 5.4
         }
       ],
       "isMaintenance": false,
@@ -33294,7 +33589,7 @@
       "outputs": [
         {
           "id": "Product_Recyclables",
-          "quantity": 0,
+          "quantity": 36.30000000096,
           "optional": true
         },
         {
@@ -33303,19 +33598,44 @@
         },
         {
           "id": "Product_IronScrap",
-          "quantity": 19.2
+          "quantity": 19.20000000096
         },
         {
           "id": "Product_CopperScrap",
-          "quantity": 39
-        },
-        {
-          "id": "Product_GoldScrap",
-          "quantity": 2.4
+          "quantity": 39.00000000096
         },
         {
           "id": "Product_BrokenGlass",
-          "quantity": 15.6
+          "quantity": 12.6
+        },
+        {
+          "id": "Product_GoldScrap",
+          "quantity": 1.8
+        }
+      ],
+      "isMaintenance": false,
+      "isMaintenanceProducer": false,
+      "isFarm": false,
+      "usesSolarPower": false,
+      "isRainWaterHarvester": false,
+      "powerMult": 1
+    },
+    "NuclearWasteStorage_FissionProduct@NuclearWasteStorage": {
+      "id": "NuclearWasteStorage_FissionProduct@NuclearWasteStorage",
+      "machine": "NuclearWasteStorage",
+      "origDuration": 72000,
+      "type": "recipe",
+      "duration": 60,
+      "inputs": [
+        {
+          "id": "Product_FissionProduct",
+          "quantity": 0.0008333333333333334
+        }
+      ],
+      "outputs": [
+        {
+          "id": "Product_RetiredWaste",
+          "quantity": 0.0008333333333333334
         }
       ],
       "isMaintenance": false,
@@ -33436,23 +33756,23 @@
         },
         {
           "id": "Product_Recyclables",
-          "quantity": 0
-        },
-        {
-          "id": "Product_IronScrap",
-          "quantity": 4.202
+          "quantity": 6.49480000005
         },
         {
           "id": "Product_BrokenGlass",
-          "quantity": 2.066
+          "quantity": 1.7679999999672
+        },
+        {
+          "id": "Product_IronScrap",
+          "quantity": 6.3020000000616
         },
         {
           "id": "Product_CopperScrap",
-          "quantity": 4.106
+          "quantity": 4.1060000000424
         },
         {
           "id": "Product_GoldScrap",
-          "quantity": 0.4296
+          "quantity": 0.3816000000288
         },
         {
           "id": "Product_AluminumScrap",
@@ -33577,23 +33897,23 @@
         },
         {
           "id": "Product_Recyclables",
-          "quantity": 0
-        },
-        {
-          "id": "Product_IronScrap",
-          "quantity": 2.436
+          "quantity": 3.74520000002832
         },
         {
           "id": "Product_BrokenGlass",
-          "quantity": 1.1868
+          "quantity": 1.01639999998368
+        },
+        {
+          "id": "Product_IronScrap",
+          "quantity": 3.6780000000336
         },
         {
           "id": "Product_CopperScrap",
-          "quantity": 2.3208
+          "quantity": 2.32080000002208
         },
         {
           "id": "Product_GoldScrap",
-          "quantity": 0.2448
+          "quantity": 0.21600000001728
         },
         {
           "id": "Product_AluminumScrap",
@@ -33718,23 +34038,23 @@
         },
         {
           "id": "Product_Recyclables",
-          "quantity": 0
-        },
-        {
-          "id": "Product_IronScrap",
-          "quantity": 1.4105
+          "quantity": 2.16370000001652
         },
         {
           "id": "Product_BrokenGlass",
-          "quantity": 0.6713
+          "quantity": 0.57189999999048
+        },
+        {
+          "id": "Product_IronScrap",
+          "quantity": 2.1245000000196
         },
         {
           "id": "Product_CopperScrap",
-          "quantity": 1.3538
+          "quantity": 1.35380000001288
         },
         {
           "id": "Product_GoldScrap",
-          "quantity": 0.1428
+          "quantity": 0.12600000001008
         },
         {
           "id": "Product_AluminumScrap",
@@ -33859,23 +34179,23 @@
         },
         {
           "id": "Product_Recyclables",
-          "quantity": 0
-        },
-        {
-          "id": "Product_IronScrap",
-          "quantity": 0.806
+          "quantity": 1.23640000000944
         },
         {
           "id": "Product_BrokenGlass",
-          "quantity": 0.3836
+          "quantity": 0.32679999999456
+        },
+        {
+          "id": "Product_IronScrap",
+          "quantity": 1.2140000000112
         },
         {
           "id": "Product_CopperScrap",
-          "quantity": 0.7736
+          "quantity": 0.77360000000736
         },
         {
           "id": "Product_GoldScrap",
-          "quantity": 0.0816
+          "quantity": 0.07200000000576
         },
         {
           "id": "Product_AluminumScrap",
@@ -36264,31 +36584,6 @@
       "isRainWaterHarvester": false,
       "powerMult": 1
     },
-    "Balancer_Product_BrokenGlassPressed": {
-      "id": "Balancer_Product_BrokenGlassPressed",
-      "duration": 60,
-      "origDuration": 60,
-      "type": "balancer",
-      "machine": "BalancerFlat",
-      "inputs": [
-        {
-          "id": "Product_BrokenGlassPressed",
-          "quantity": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "Product_BrokenGlassPressed",
-          "quantity": 1
-        }
-      ],
-      "isMaintenance": false,
-      "isMaintenanceProducer": false,
-      "isFarm": false,
-      "usesSolarPower": false,
-      "isRainWaterHarvester": false,
-      "powerMult": 1
-    },
     "Balancer_Product_Glass": {
       "id": "Balancer_Product_Glass",
       "duration": 60,
@@ -37329,31 +37624,6 @@
       "outputs": [
         {
           "id": "Product_RecyclablesPressed",
-          "quantity": 1
-        }
-      ],
-      "isMaintenance": false,
-      "isMaintenanceProducer": false,
-      "isFarm": false,
-      "usesSolarPower": false,
-      "isRainWaterHarvester": false,
-      "powerMult": 1
-    },
-    "Balancer_Product_MixedMinedMaterial": {
-      "id": "Balancer_Product_MixedMinedMaterial",
-      "duration": 60,
-      "origDuration": 60,
-      "type": "balancer",
-      "machine": "BalancerLoose",
-      "inputs": [
-        {
-          "id": "Product_MixedMinedMaterial",
-          "quantity": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "Product_MixedMinedMaterial",
           "quantity": 1
         }
       ],

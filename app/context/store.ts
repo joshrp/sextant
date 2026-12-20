@@ -21,7 +21,7 @@ import { currentRecipeDataVersion, migrateFactoryRecipes, NEWER_SAVE_MESSAGE, Ne
 import type { IDB } from "~/context/idb";
 import type { FactoryFixture } from "../factory/fixtures";
 import type { ZoneModifiers } from "~/context/zoneModifiers";
-import { DEFAULT_ZONE_MODIFIERS } from "~/context/zoneModifiers";
+import { isDefaultModifiers } from "~/context/zoneModifiers";
 
 export type GetZoneModifiers = () => ZoneModifiers;
 
@@ -570,9 +570,7 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
 
             // Include zone modifiers only when they differ from defaults
             const modifiers = getZoneModifiers();
-            const hasNonDefaultModifiers = (Object.keys(modifiers) as Array<keyof ZoneModifiers>).some(
-              k => modifiers[k] !== DEFAULT_ZONE_MODIFIERS[k]
-            );
+            const hasNonDefaultModifiers = !isDefaultModifiers(modifiers);
 
             // Gather additional test inputs
             const testData: FactoryFixture = {

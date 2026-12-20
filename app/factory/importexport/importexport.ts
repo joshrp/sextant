@@ -4,7 +4,7 @@ import { isRecipeNode, isAnnotationNode } from "../graph/nodeTypes";
 import type { GraphCoreData, GraphImportData, GraphImportRecipeNode } from "../../context/store";
 import type { NodeDataTypes } from "../graph/nodes/recipeNodeLogic";
 import { getRecipeInputs, getRecipeOutputs } from "~/gameData/utils";
-import { DEFAULT_ZONE_MODIFIERS, type ZoneModifiers } from "~/context/zoneModifiers";
+import { DEFAULT_ZONE_MODIFIERS, isDefaultModifiers, type ZoneModifiers } from "~/context/zoneModifiers";
 
 import hydration from "~/hydration";
 
@@ -715,10 +715,7 @@ export function minifyBulk(
   const zones: BulkExportData['zones'] = {};
   let hasNonDefault = false;
   for (const [zoneName, modifiers] of Object.entries(zoneModifiers)) {
-    const isAllDefault = (Object.keys(modifiers) as Array<keyof ZoneModifiers>).every(
-      k => modifiers[k] === DEFAULT_ZONE_MODIFIERS[k]
-    );
-    if (!isAllDefault) {
+    if (!isDefaultModifiers(modifiers)) {
       zones[zoneName] = { modifiers };
       hasNonDefault = true;
     }

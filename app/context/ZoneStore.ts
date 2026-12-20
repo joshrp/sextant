@@ -5,7 +5,7 @@ import type { ProductId } from "../factory/graph/loadJsonData";
 import { zoneObjectStore, type IDB } from "./idb";
 import { factoryIdFromName } from "./utils";
 import { clearLastFactory } from "./viewState";
-import { DEFAULT_ZONE_MODIFIERS, type ZoneModifiers } from "./zoneModifiers";
+import { DEFAULT_ZONE_MODIFIERS, type NumericModifierKey, type ZoneModifiers } from "./zoneModifiers";
 
 export interface ProductionZoneStoreData {
   id: string,
@@ -24,7 +24,9 @@ export interface ProductionZoneStoreData {
   },
   productDisplayMode: "icons" | "names";
   modifiers: ZoneModifiers;
-  setModifier(key: keyof ZoneModifiers, value: number): void;
+  setModifier(key: NumericModifierKey, value: number): void;
+  /** Sets the shares of the ways a product is made, for recycling; undefined goes back to the default. */
+  setRecyclingMix(productId: string, shares: Record<string, number> | undefined): void;
   resetModifiers(): void;
   setProductDisplayMode: (mode: "icons" | "names") => void;
   newFactory(name: string, id?: string, icon?: string, description?: string): string;
@@ -57,6 +59,12 @@ function buildZoneStore(idb: IDB, { id, name }: { id: string, name: string }) {
             productDisplayMode: "icons",
             modifiers: DEFAULT_ZONE_MODIFIERS,
             setModifier: (key, value) => set(s => ({ modifiers: { ...s.modifiers, [key]: value } })),
+            setRecyclingMix: (productId, shares) => set(s => {
+              const recyclingMix = { ...s.modifiers.recyclingMix };
+              if (shares) recyclingMix[productId] = shares;
+              else delete recyclingMix[productId];
+              return { modifiers: { ...s.modifiers, recyclingMix } };
+            }),
             resetModifiers: () => set({ modifiers: DEFAULT_ZONE_MODIFIERS }),
             setProductDisplayMode: (mode: "icons" | "names") => {
               set({ productDisplayMode: mode });

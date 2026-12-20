@@ -13,7 +13,7 @@ import { zoneIdFromName } from '~/context/utils';
 import { decompressBulk, type BulkImportData } from '~/factory/importexport/importexport';
 import { ImportDataWarnings } from './ImportDataWarnings';
 import type { GraphImportData } from '~/context/store';
-import { DEFAULT_ZONE_MODIFIERS, MODIFIER_META, type ZoneModifiers } from '~/context/zoneModifiers';
+import { changedModifiers, DEFAULT_ZONE_MODIFIERS, MODIFIER_META, RECYCLING_MIX_LABEL, type ZoneModifiers } from '~/context/zoneModifiers';
 
 /**
  * Import configuration for a single factory
@@ -1023,18 +1023,16 @@ function ModifierImportSection({
   currentModifiers?: ZoneModifiers;
   onToggle: () => void;
 }) {
-  const nonDefaultIncoming = (Object.keys(availableModifiers) as Array<keyof ZoneModifiers>).filter(
-    k => availableModifiers[k] !== DEFAULT_ZONE_MODIFIERS[k]
-  );
+  const nonDefaultIncoming = changedModifiers({ ...DEFAULT_ZONE_MODIFIERS, ...availableModifiers }, DEFAULT_ZONE_MODIFIERS);
   const nonDefaultCurrent = currentModifiers
-    ? (Object.keys(currentModifiers) as Array<keyof ZoneModifiers>).filter(
-        k => currentModifiers[k] !== DEFAULT_ZONE_MODIFIERS[k]
-      )
+    ? changedModifiers({ ...DEFAULT_ZONE_MODIFIERS, ...currentModifiers }, DEFAULT_ZONE_MODIFIERS)
     : [];
 
-  const formatVal = (key: keyof ZoneModifiers, val: number) => {
-    const meta = MODIFIER_META[key];
-    return meta.isMultiplier ? `${Math.round(val * 100)}%` : `×${val.toFixed(2)}`;
+  const label = (key: keyof ZoneModifiers) => key === 'recyclingMix' ? RECYCLING_MIX_LABEL : MODIFIER_META[key].label;
+  const formatVal = (key: keyof ZoneModifiers, modifiers: ZoneModifiers) => {
+    if (key === 'recyclingMix') return 'custom';
+    const val = modifiers[key];
+    return MODIFIER_META[key].isMultiplier ? `${Math.round(val * 100)}%` : `×${val.toFixed(2)}`;
   };
 
   return (
@@ -1068,8 +1066,8 @@ function ModifierImportSection({
           <div className="mt-1 space-y-0.5 pl-2 border-l border-gray-600">
             {nonDefaultIncoming.map(key => (
               <div key={key} className="flex justify-between text-xs text-yellow-300 gap-4">
-                <span>{MODIFIER_META[key]?.label}</span>
-                <span className="font-mono">{formatVal(key, availableModifiers[key])}</span>
+                <span>{label(key)}</span>
+                <span className="font-mono">{formatVal(key, availableModifiers)}</span>
               </div>
             ))}
           </div>
@@ -1091,8 +1089,8 @@ function ModifierImportSection({
             <div className="mt-1 space-y-0.5 pl-2 border-l border-gray-500">
               {nonDefaultCurrent.map(key => (
                 <div key={key} className="flex justify-between text-xs text-gray-300 gap-4">
-                  <span>{MODIFIER_META[key]?.label}</span>
-                  <span className="font-mono">{formatVal(key, currentModifiers[key])}</span>
+                  <span>{label(key)}</span>
+                  <span className="font-mono">{formatVal(key, currentModifiers)}</span>
                 </div>
               ))}
             </div>
