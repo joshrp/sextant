@@ -243,8 +243,10 @@ export async function solutionUpdateAction<T extends SolutionUpdateStateInputs>(
     return { solutionStatus: result };
   }
 
+  // Partial while any manifold is freed: ones the solver frees now, or ones already freed, by an
+  // earlier solve or by the user
   let status: GraphSolutionState["solutionStatus"] = "Solved";
-  if (result.manifolds && result.manifolds.length > 0)
+  if ((result.manifolds && result.manifolds.length > 0) || manifoldOptions.some(m => m.free))
     status = "Partial";
 
   resp.solution = result.solution;

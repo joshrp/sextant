@@ -151,7 +151,7 @@ export default function FactoryControls({
           </>) : (solutionStatus == "Unbounded" && scoringMethod == 'outputs') ? (<>
             <span className="font-bold"><ExclamationTriangleIcon className="w-6 mx-1 inline text-amber-500" title="Infinite loop found, not enough input constraints" /> Unbounded</span>
           </>) : showScore ? (<>
-            {isPartial && <ExclamationTriangleIcon className="w-6 mx-1 inline text-amber-500" title="Auto Solver has freed a manifold, see below" />}
+            {isPartial && <ExclamationTriangleIcon className="w-6 mx-1 inline text-amber-500" title="Solved with a manifold freed, see below" />}
             <span className="font-bold">Score: </span>
             <span className="">{formatNumber(solution.ObjectiveValue, "")}</span>
           </>) : (solutionStatus == "Error") ? (<>

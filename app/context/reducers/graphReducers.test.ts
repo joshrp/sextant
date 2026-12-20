@@ -423,6 +423,17 @@ describe('GraphStore Reducers', () => {
       });
     });
 
+    test('returns Partial status when manifolds were already freed', async () => {
+      const mockSolver = vi.fn().mockResolvedValue({ solution: mockSolution });
+      const result = await solutionUpdateAction({
+        state: { ...minimalState, manifoldOptions: [{ constraintId: 'c1', edges: { e1: true }, free: true }] },
+        solver: mockSolver,
+      });
+
+      expect(result.solutionStatus).toBe('Partial');
+      expect(result).not.toHaveProperty('manifoldOptions');
+    });
+
     test('includes manifoldOptions from solver in result', async () => {
       const newManifolds = [
         {
