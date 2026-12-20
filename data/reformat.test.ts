@@ -143,9 +143,6 @@ describe("Check refomatted data", () => {
         if (isBreeder0x && isBlanketOrEnriched) continue; // There's always an exception to the rule...
         if (isHousing) continue; // Housing recipes have zero outputs
         if (recipe.type === "thermal-storage") continue; // Thermal storage water quantities are dynamic; computed by ThermalStorageCalculator
-        // The game sorts each recyclable into what it holds, so the sorting plant's scrap outputs export
-        // as 0. The calculator puts that scrap on the recipe that made the recyclables instead.
-        if (recipe.machine === "WasteSortingPlant") continue;
         expect(output.quantity, `Output ${output.id} in recipe ${recipe.id} has invalid quantity`).toBeGreaterThan(0);
       }
     }
@@ -173,6 +170,18 @@ describe("Check refomatted data", () => {
     expect(advanced.base.workers).toBeDefined();
     expect(advanced.delta.workers).toBeDefined();
     expect(station!.defaultLevel).toBe(3);
+  });
+
+  test("Waste sorting plant recipes only take recyclables in", () => {
+    const { recipes } = allData;
+    const sorting = recipes.get("WasteSortingPlant@WasteSortingPlant" as RecipeId);
+    const pressed = recipes.get("WasteSortingPlant1@WasteSortingPlant" as RecipeId);
+    // Per minute: 48 and 16 every 20 s
+    expect(sorting?.inputs).toEqual([{ id: "Product_Recyclables", quantity: 144 }]);
+    expect(pressed?.inputs).toEqual([{ id: "Product_RecyclablesPressed", quantity: 48 }]);
+    // The scrap is on the recipes that made the recyclables, not here
+    expect(sorting?.outputs).toEqual([]);
+    expect(pressed?.outputs).toEqual([]);
   });
 
   test("SpaceCrew ground product is not minted", async () => {

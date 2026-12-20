@@ -735,6 +735,12 @@ export async function initialMachineAndRecipeData(rawMachinesAndBuildings: RawMa
       const rocketProducts: Record<string, string> = { "Rocket I": "Product_RocketT1", "Rocket II": "Product_RocketT2" };
       rawMachine.recipes.forEach(r => r.outputs.forEach(o => o.name = rocketProducts[o.name] ?? o.name));
     }
+    if (rawMachine.id === "WasteSortingPlant") {
+      // The game exports the sorted scrap as 0: it depends on what the recyclables were made from. The
+      // calculator puts that scrap on the recipe that made the recyclables, so the sorter only takes
+      // recyclables in, for sizing sorters, their workers and power.
+      rawMachine.recipes.forEach(r => r.outputs = r.outputs.filter(o => o.quantity > 0));
+    }
     if (rawMachine.id.startsWith("MaintenanceDepot") && !rawMachine.id.endsWith("T0")) {
       if (rawMachine.recipes.length > 1) {
         console.warn(`Collapsing recipes for ${rawMachine.id} to only recipes with Recycling outputs and making them optional.`);

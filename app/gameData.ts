@@ -1154,8 +1154,6 @@
         ],
         "output": [
           "ShreddingIronScrap@Shredder",
-          "WasteSortingPlant@WasteSortingPlant",
-          "WasteSortingPlant1@WasteSortingPlant",
           "Balancer_Product_IronScrap",
           "ShreddingRetiredWaste@Shredder",
           "ShreddingPolyCells@Shredder",
@@ -1469,8 +1467,6 @@
         ],
         "output": [
           "ShreddingCopperScrap@Shredder",
-          "WasteSortingPlant@WasteSortingPlant",
-          "WasteSortingPlant1@WasteSortingPlant",
           "Balancer_Product_CopperScrap",
           "MaintenanceT1Recycling@MaintenanceDepotT1",
           "MaintenanceT2Recycling@MaintenanceDepotT2",
@@ -1789,8 +1785,6 @@
         ],
         "output": [
           "ShreddingAluminumScrap@Shredder",
-          "WasteSortingPlant@WasteSortingPlant",
-          "WasteSortingPlant1@WasteSortingPlant",
           "Balancer_Product_AluminumScrap",
           "HousingT4_Workers@HousingT4",
           "HousingT3_Workers@HousingT3",
@@ -2267,8 +2261,6 @@
         ],
         "output": [
           "ShreddingGoldScrap@Shredder",
-          "WasteSortingPlant@WasteSortingPlant",
-          "WasteSortingPlant1@WasteSortingPlant",
           "Balancer_Product_GoldScrap",
           "MaintenanceT3Recycling@MaintenanceDepotT3",
           "ResearchLab51@ResearchLab5",
@@ -2462,8 +2454,6 @@
         ],
         "output": [
           "GlassCastingT1@GlassMakerT1",
-          "WasteSortingPlant@WasteSortingPlant",
-          "WasteSortingPlant1@WasteSortingPlant",
           "Balancer_Product_BrokenGlass",
           "ShreddingPolyCells@Shredder",
           "MaintenanceT2Recycling@MaintenanceDepotT2",
@@ -34520,28 +34510,7 @@
           "quantity": 144
         }
       ],
-      "outputs": [
-        {
-          "id": "Product_IronScrap",
-          "quantity": 0
-        },
-        {
-          "id": "Product_CopperScrap",
-          "quantity": 0
-        },
-        {
-          "id": "Product_AluminumScrap",
-          "quantity": 0
-        },
-        {
-          "id": "Product_GoldScrap",
-          "quantity": 0
-        },
-        {
-          "id": "Product_BrokenGlass",
-          "quantity": 0
-        }
-      ],
+      "outputs": [],
       "isMaintenance": false,
       "isMaintenanceProducer": false,
       "isFarm": false,
@@ -34561,28 +34530,7 @@
           "quantity": 48
         }
       ],
-      "outputs": [
-        {
-          "id": "Product_IronScrap",
-          "quantity": 0
-        },
-        {
-          "id": "Product_CopperScrap",
-          "quantity": 0
-        },
-        {
-          "id": "Product_AluminumScrap",
-          "quantity": 0
-        },
-        {
-          "id": "Product_GoldScrap",
-          "quantity": 0
-        },
-        {
-          "id": "Product_BrokenGlass",
-          "quantity": 0
-        }
-      ],
+      "outputs": [],
       "isMaintenance": false,
       "isMaintenanceProducer": false,
       "isFarm": false,

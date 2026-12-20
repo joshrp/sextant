@@ -17,6 +17,12 @@ Each of these recipes has two kinds of output:
 
 Scrap amounts are scaled by the recycling efficiency in the zone [settings](settings/modifiers). The game applies the efficiency when the Recyclables are produced, not when they are sorted.
 
+## Waste Sorting Plant
+
+One Waste Sorting Plant sorts 144 Recyclables or 48 Recyclables pressed per minute. To get the number of plants you need, divide the Recyclables output by that rate.
+
+You can also add Waste Sorting Plants to a factory and connect them to a Recyclables output. All Recyclables on that connection are then sorted, and the calculator sizes the plants, their workers and their power. The plants have no outputs: the scrap is already counted on the recipe that produced the Recyclables.
+
 ## Products made more than one way
 
 Some products recycle into different scrap depending on the recipe that made them:

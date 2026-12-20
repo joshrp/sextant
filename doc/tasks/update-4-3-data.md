@@ -28,9 +28,9 @@ The game's own old → new mapping is exported as `recipe_migrations.json`:
 
 There's one group (save version 316) with 185 entries. Groups are ordered by version; apply them in order to resolve chains.
 
-- [ ] Saved factories store `recipeId`; apply the migration map when loading them
-- [ ] Update hard-coded recipe IDs in `app/gameData.ts` / `data/reformat.ts` that use the old per-tier IDs
-- [ ] Generated recipe IDs: one raw recipe ID now appears on several machines, and the existing `_2`/`_3` de-duplication will kick in more often. Check that it's stable
+- [x] Saved factories store `recipeId`; apply the migration map when loading them (`app/recipeMigrations`, also for imports and Export all)
+- [x] Update hard-coded recipe IDs in `app/gameData.ts` / `data/reformat.ts` that use the old per-tier IDs
+- [x] Generated recipe IDs: one raw recipe ID now appears on several machines. IDs are now `<recipe>@<machine>`, so they're stable without de-duplication
 
 ## 2. Recipe names removed from the game
 
@@ -45,15 +45,15 @@ Proxy evaluation against the old 0.8.0 names (matched through the migration map)
 
 The IDs are often more specific than the old names, which used "Burning" ×5, "Concrete mixing" ×4 and "Animal feed production" ×4 for different recipes.
 
-- [ ] Generate the names from the humanised ID when `name` is empty
+- [x] ~~Generate the names from the humanised ID when `name` is empty~~ Not needed: the app doesn't show recipe names, only machines, inputs and outputs
   - Split trailing digits: `MedicalSupplies3Assembly` → "supplies3", `SiliconSmeltingArc2` → "arc2". Consider Roman numerals ("III", "arc II") to match the game's style
-- [ ] Optional: outputs + machine as a subtitle where the name alone is ambiguous
+- [x] ~~Optional: outputs + machine as a subtitle~~ Not needed, as above
 
 ## 3. Recyclables are a mixed material now
 
 Recipes that produce recyclables now export the Recyclables output with quantity **0**. This affects 9 recipes: Shredder (ShreddingRetiredWaste, ShreddingPolyCells), MaintenanceDepot T1–T3 recycling, and ResearchLab 2–5. In game, each consumed input adds its recyclable content scaled by the global recycling ratio, compressed 2:1. The yield depends on what the inputs were actually made from in the save, so there's no static number. coi-calc already models it this way.
 
-- [ ] Make sure the 0 quantity doesn't zero out the existing recyclables modelling (e.g. MaintenanceDepot handling in `reformat.ts`)
+- [x] Make sure the 0 quantity doesn't zero out the existing recyclables modelling (e.g. MaintenanceDepot handling in `reformat.ts`). The content is now traced from the recipes and the quantities worked out from it, checked against the game. See `recycling-tracing.md`.
 
 ## 4. Rockets: real recipes replace the placeholders
 
@@ -68,8 +68,8 @@ The inputs match the placeholders; the placeholder duration was 60 s.
 
 **This currently breaks `npm run formatData`:** `Product Rocket I not found in product data.` (`data/reformat.ts:668`). Rockets are vehicles in the game, not products, so `products.json` has nothing called "Rocket I". coi-calc's own `Product_RocketT1`/`T2` are synthetic.
 
-- [ ] Before the recipe loop (next to the MaintenanceDepot block), rename RocketAssemblyDepot outputs `Rocket I` → `Product_RocketT1` and `Rocket II` → `Product_RocketT2`, and recipe IDs → `RocketAssemblyT1`/`T2`
-- [ ] Remove the rocket inputs and duration from `SPACE_PLACEHOLDERS` / `addRocketRecipes` so the recipes aren't duplicated
+- [x] Before the recipe loop (next to the MaintenanceDepot block), rename RocketAssemblyDepot outputs `Rocket I` → `Product_RocketT1` and `Rocket II` → `Product_RocketT2`. The recipe IDs keep the game's names; the migration map takes old saves from `RocketAssemblyT1`/`T2`
+- [x] Remove the rocket inputs and duration from `SPACE_PLACEHOLDERS` / `addRocketRecipes` so the recipes aren't duplicated
 
 ## 5. WasteSortingPlant has recipes
 
@@ -79,14 +79,14 @@ These were always empty before:
 
 In game, sorting now returns the matching scrap for whatever the recyclables were made from, not a factory-wide average.
 
-- [ ] Check how these interact with any hand-made waste sorting handling
+- [x] Check how these interact with any hand-made waste sorting handling. The scrap stays on the recipe that made the recyclables, so `formatData` drops the sorters' zero scrap outputs: they only take recyclables in, for sizing sorters, workers and throughput. A connected Recyclables output, optional or not, all goes through its connection (`solver.ts`), so a sorter connected to a lab or maintenance depot is used. Tested in `wasteSorting.test.ts`.
 
 ## 6. Smaller changes
 
-- [ ] **UraniumEnrichedAssemblyT1** (AssemblyRoboticT1: Plutonium + Enriched uranium 4% → 20%) has been removed from the game. Remove references and check saved factories.
-- [ ] **ThermalStorage**: a new building with 6 named recipes (see `doc/tasks/thermal-storage.md`).
-- **BrokenGlassPressed**: exists but is disabled (`available: false`); nothing produces or uses it. It also appears as storable in unit storages and NuclearWasteStorage. Hide it.
-- **MixedMinedMaterial**: a new mixed product for mine trucks, belts and storages. Probably not relevant to production planning.
+- [x] **UraniumEnrichedAssemblyT1** (AssemblyRoboticT1: Plutonium + Enriched uranium 4% → 20%) has been removed from the game. Saved factories that use it load with the node removed and a message saying so.
+- [x] **ThermalStorage**: a new building with 6 named recipes (see `doc/tasks/thermal-storage.md`).
+- [x] **BrokenGlassPressed**: exists but is disabled (`available: false`); nothing produces or uses it. It also appears as storable in unit storages and NuclearWasteStorage. Hidden via `hiddenProducts` in `data/reformat.ts`, so there's no icon to add.
+- [x] **MixedMinedMaterial**: a new mixed product for mine trucks, belts, storages and ore sorting plants (none of which are in the export). Hidden the same way.
 - **NuclearWasteStorage** lists every countable product as storable (~120). This was already the case before; treat it as noise.
 - **Icon paths**: 29 product `icon_path`s were renamed (e.g. `Microchip.svg` → `Microchips.svg`). coi-calc doesn't seem to read `icon_path`, but check the image pipeline. About 190 machines, storages and transports now have an `icon_path` for the first time (`Assets/Unity/Generated/Icons/...png`).
 - **Amphibious excavator** cost change (see the summary).
