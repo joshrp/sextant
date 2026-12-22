@@ -7,6 +7,24 @@ Saved factories store recipe IDs. When a game update removes or renames recipes,
 - Only node `recipeId`s change. Node IDs stay the same, React Flow and edges depend on them.
 - Recipes in a version's `removed` list are dropped from saved factories, with their edges. The player sees which ones in the import screen, and on the canvas until they dismiss it.
 
+## Backups
+
+- Before a factory saved at an older version is updated, the original string is copied to the zone's `factory-history` store (`app/context/factoryBackup.ts`). This happens even if none of its recipe IDs change, as a mistake in a mapping may only be found later. Empty factories are skipped.
+- Keys are `<factoryId>@v<fromVersion>`, with `-2`, `-3`… added if a different save under the same factory ID was already backed up. Backups are never overwritten.
+- If the copy can't be made, the factory doesn't load and the save is left as it is.
+- Players restore, download or delete backups in the archive browser, under "Before game update". Restoring makes a new factory. We never delete backups: they stay when their factory is archived or deleted, and only go with the whole zone.
+- Archived factories and exports aren't backed up. They stay in their old form and are updated each time they're brought in.
+- Keep IndexedDB at version 3. Releases we may roll back to can't open a higher one.
+
+## Rolling back a release
+
+- A release refuses to open or save factories from a newer recipe data version (`app/context/factoryLoad.ts`). After a rollback, players see "saved by a newer version" on factories they've opened since the update, until we roll forward.
+- Never roll back past the first release with that check. Older ones open updated factories, can't solve them, and save them again in a broken state.
+
+## Known gap: recycling mixes
+
+The recycling mix in a zone's modifiers (`recyclingMix`) also stores recipe IDs, and nothing migrates those. They must be migrated before the next update that renames recipes.
+
 ## Adding a version
 
 `npm run formatData` compares the existing `app/gameData.ts` with the new data before overwriting it. If any recipe moved or was removed, it writes the next `v<N>.json` and adds an entry below. Then:
