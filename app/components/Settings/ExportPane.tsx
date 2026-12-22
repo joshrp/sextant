@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardIcon, FolderArrowDownIcon } from '@heroicons/react/24/outline';
 import { CheckIcon } from '@heroicons/react/24/solid';
 
+import { SkippedFactoriesNotice } from '~/components/FactoryLoadMessages';
 import usePlanner from '~/context/PlannerContext';
 import { compressBulk, minifyBulk } from '~/factory/importexport/importexport';
 import type { ExportableZone } from '~/types/bulkOperations';
@@ -60,6 +61,13 @@ export default function ExportPane() {
       z.factories.map(f => ({ ...f, compositeKey: makeCompositeKey(z.id, f.id) }))
     );
   }, [exportableZones]);
+
+  const skippedFactories = useMemo(
+    () => exportableZones.flatMap(z => (z.skipped ?? []).map(f => ({ ...f, zoneName: z.name }))),
+    [exportableZones]
+  );
+
+  const unreadableZones = useMemo(() => exportableZones.filter(z => z.unreadable).map(z => z.name), [exportableZones]);
 
   // Check if a zone is fully selected
   const isZoneSelected = useCallback((zone: ExportableZone) => {
@@ -212,6 +220,8 @@ export default function ExportPane() {
 
   return (
     <div className="flex flex-col h-full gap-4">
+      <SkippedFactoriesNotice factories={skippedFactories} zones={unreadableZones} />
+
       {/* Selection controls */}
       <div className="flex justify-between items-center px-2">
         <div className="text-sm text-gray-400">
@@ -236,7 +246,7 @@ export default function ExportPane() {
       {/* Zone and factory selection */}
       <div className="flex-1 overflow-y-auto border border-gray-600 rounded min-h-50 max-h-100">
         <div className="p-2 space-y-3">
-          {exportableZones.map(zone => (
+          {exportableZones.filter(z => !z.unreadable).map(zone => (
             <div key={zone.id} className="rounded border border-gray-600">
               {/* Zone header with checkbox */}
               <div

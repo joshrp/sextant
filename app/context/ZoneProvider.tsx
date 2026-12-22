@@ -1,7 +1,9 @@
 import { useRef, type ReactNode } from "react";
 import { ProductionZoneContext } from "./ZoneContext";
 import type { GraphCoreData, GraphImportData } from "~/context/store";
-import FactoryStore from "./store";
+import FactoryStore, { parseSavedFactory } from "./store";
+import { addFactory } from "./addFactory";
+import { clearCachedFactoryStore, closeCachedFactoryStore } from "./factoryCache";
 import { getIdb, deleteFactoryFromIdb, type IDB } from "./idb";
 import {
   archiveFactory as archiveFactoryToIdb,
@@ -64,6 +66,11 @@ export const ProductionZoneProvider = ({ zoneId, zoneName, children }: { zoneId:
         const factory = storeRef.current.getState().factories.find(f => f.id === factoryId);
         if (!factory) throw new Error("Factory not found: " + factoryId);
 
+        // Archiving is followed by deleting the save, so refuse if it isn't one we can read,
+        // e.g. another tab running a newer version has saved it since
+        const saved = await (await idbRef.current).get("factories", factoryId);
+        if (saved) parseSavedFactory(saved);
+
         return archiveFactoryToIdb(idbRef.current, factoryData, zoneName, {
           id: factory.id,
           icon: factory.icon,
@@ -78,28 +85,30 @@ export const ProductionZoneProvider = ({ zoneId, zoneName, children }: { zoneId:
 
         const data = await restoreArchivedFactoryFromIdb(idbRef.current, archiveId);
 
-        // Create new factory ID (may be different from archive ID if name collision)
-        let newId = factoryIdFromName(data.name);
-        if (storeRef.current.getState().factories.find(f => f.id === newId)) {
-          newId = newId + "-" + Date.now().toString().slice(-4);
+        const { id, store } = await addFactory(idbRef.current, zoneId, storeRef.current, data);
+        // Waited for, as opening the factory starts another solve, which may not free manifolds and would
+        // show "Infeasible" if it finished last. The factory is already listed, so a failure is only logged.
+        try {
+          await store.Graph.getState().graphUpdateAction();
+        } catch (e) {
+          console.error("Failed to solve restored factory", id, e);
         }
 
-        const getZoneModifiers = () => storeRef.current?.getState().modifiers ?? DEFAULT_ZONE_MODIFIERS;
-
-        const newStore = FactoryStore(idbRef.current, { id: newId, name: data.name }, getZoneModifiers);
-        await newStore.Graph.getState().importData(data);
-
-        storeRef.current.getState().newFactory(data.name, newId);
-
-        return newId;
+        return id;
       },
 
       // Remove factory from active list (does not archive)
       deleteFactory: async (factoryId: string) => {
         if (!storeRef.current) return;
         if (!idbRef.current) return;
-        await deleteFactoryFromIdb(idbRef.current, factoryId);
-        storeRef.current.getState().removeFactory(factoryId);
+        closeCachedFactoryStore(zoneId, factoryId);
+        try {
+          await deleteFactoryFromIdb(idbRef.current, factoryId);
+          storeRef.current.getState().removeFactory(factoryId);
+        } finally {
+          // Forgotten last, or a render before it's off the list would open it again
+          clearCachedFactoryStore(zoneId, factoryId);
+        }
       },
 
       // List all archived factories

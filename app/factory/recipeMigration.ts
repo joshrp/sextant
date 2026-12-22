@@ -1,5 +1,6 @@
 import type { RecipeId } from "./graph/loadJsonData";
 import recipeMigrations from "../recipeMigrations";
+import { NewerRecipeDataError } from "../context/factoryLoad";
 
 /** Old → new recipe IDs for one recipe data version, stored as `app/recipeMigrations/v<version>.json`. */
 export type RecipeMigration = {
@@ -28,21 +29,10 @@ export const UNVERSIONED_RECIPE_DATA = 0;
 export const currentRecipeDataVersion = (migrations: RecipeMigrations = recipeMigrations) =>
   migrations.groups.at(-1)?.version ?? UNVERSIONED_RECIPE_DATA;
 
-/** Shown in place of a factory saved by a newer version of the calculator. */
-export const NEWER_SAVE_MESSAGE = "This factory was saved by a newer version of the calculator. Reload the page to update.";
-
-/** A save made by a newer calculator, with recipe IDs this one doesn't know. It must not be overwritten. */
-export class NewerRecipeDataError extends Error {
-  constructor(saved: number, current: number) {
-    super(`Saved with recipe data version ${saved}, newer than this calculator's ${current}. Reload to update.`);
-    this.name = "NewerRecipeDataError";
-  }
-}
-
 /** The recipe's ID in the current game data, or null if the recipe was removed from the game. */
 export function migrateRecipeId(id: RecipeId, fromVersion: number, migrations: RecipeMigrations = recipeMigrations): RecipeId | null {
   if (fromVersion > currentRecipeDataVersion(migrations))
-    throw new NewerRecipeDataError(fromVersion, currentRecipeDataVersion(migrations));
+    throw new NewerRecipeDataError();
 
   let current: string = id;
   for (const group of migrations.groups) {

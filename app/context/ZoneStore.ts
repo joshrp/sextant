@@ -2,7 +2,7 @@ import { createStore } from "zustand";
 import { devtools, persist, subscribeWithSelector, type StorageValue } from "zustand/middleware";
 import hydration from "~/hydration";
 import type { ProductId } from "../factory/graph/loadJsonData";
-import { zoneObjectStore, type IDB } from "./idb";
+import { isZoneDeleted, zoneObjectStore, type IDB } from "./idb";
 import { factoryIdFromName } from "./utils";
 import { clearLastFactory } from "./viewState";
 import { DEFAULT_ZONE_MODIFIERS, type NumericModifierKey, type ZoneModifiers } from "./zoneModifiers";
@@ -142,14 +142,18 @@ function buildZoneStore(idb: IDB, { id, name }: { id: string, name: string }) {
           storage: {
             getItem: async (name) => {
               if (!idb) return null;
-              const str = await (await idb).get(zoneObjectStore, name);
+              const db = await idb;
+              if (isZoneDeleted(idb)) return null;
+              const str = await db.get(zoneObjectStore, name);
               if (!str) return null;
               return JSON.parse(str, hydration.reviver);
             },
             setItem: async (name, newValue: StorageValue<ProductionZoneStoreData>) => {
               if (!idb) return;
               const str = JSON.stringify(newValue, hydration.replacer);
-              return (await idb).put(zoneObjectStore, str, name);
+              const db = await idb;
+              if (isZoneDeleted(idb)) return;
+              return db.put(zoneObjectStore, str, name);
             },
             removeItem: async (name) => {
               if (!idb) return;

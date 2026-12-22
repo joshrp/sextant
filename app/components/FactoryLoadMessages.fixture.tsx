@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { NEWER_SAVE_MESSAGE } from "~/factory/recipeMigration";
-import { LoadErrorOverlay, RemovedRecipesNotice } from "./FactoryLoadMessages";
+import { NEWER_SAVE_MESSAGE, UNREADABLE_SAVE_MESSAGE } from "~/context/factoryLoad";
+import { LoadErrorOverlay, RemovedRecipesNotice, SkippedFactoriesNotice } from "./FactoryLoadMessages";
 
 /** Stand-in for the factory canvas the messages sit on, with something behind them to cover. */
 const canvas = (children: ReactNode) => (
@@ -20,6 +20,14 @@ const removedRecipes = (recipes: string[]) => {
 
 export default {
   "Saved by a newer version": () => canvas(<LoadErrorOverlay message={NEWER_SAVE_MESSAGE} onReload={() => alert("Reload")} />),
+  "Couldn't be loaded": () => canvas(<LoadErrorOverlay message={UNREADABLE_SAVE_MESSAGE} onReload={() => alert("Reload")} />),
+  "Skipped from export": () => (
+    <SkippedFactoriesNotice factories={[
+      { id: "steel", name: "Steel", reason: "newer", zoneName: "Default" },
+      { id: "power", name: "Power", reason: "newer", zoneName: "North" },
+      { id: "glass", name: "Glass", reason: "unreadable", zoneName: "Default" },
+    ]} zones={["South"]} />
+  ),
   "Removed recipe": () => removedRecipes(["UraniumEnrichedAssemblyT1"]),
   "Several removed recipes": () =>
     removedRecipes(["UraniumEnrichedAssemblyT1", "SomeLongRemovedRecipeName@AssemblyRoboticT2", "AnotherGoneRecipe@ChemicalPlant"]),

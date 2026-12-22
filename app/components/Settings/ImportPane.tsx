@@ -104,7 +104,7 @@ export default function ImportPane() {
         const infos: ExistingZoneInfo[] = exportableData.map(z => ({
           id: z.id,
           name: z.name,
-          factoryNames: z.factories.map(f => f.name),
+          factoryNames: [...z.factories, ...z.skipped ?? []].map(f => f.name),
           modifiers: z.modifiers,
         }));
         setExistingZoneInfos(infos);

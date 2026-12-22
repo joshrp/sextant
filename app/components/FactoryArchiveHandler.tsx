@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import useProductionZone, { useProductionZoneStore } from "~/context/ZoneContext";
-import { useFactoryStore } from "~/context/FactoryContext";
+import useFactory, { useFactoryStore } from "~/context/FactoryContext";
+import { archiveBlockedReason } from "~/context/factoryLoad";
 import ConfirmDialog from "./ConfirmDialog";
 
 interface FactoryArchiveHandlerProps {
@@ -17,6 +18,7 @@ export default function FactoryArchiveHandler({ factoryId, onComplete }: Factory
   const nav = useNavigate();
   const zone = useProductionZone();
   const factories = useProductionZoneStore(state => state.factories);
+  const { store } = useFactory();
 
   // Get factory data using individual selectors to avoid object creation
   const factoryName = useFactoryStore(state => state.name);
@@ -36,10 +38,16 @@ export default function FactoryArchiveHandler({ factoryId, onComplete }: Factory
 
   const [showConfirm, setShowConfirm] = useState(true);
   const [archiving, setArchiving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Until the factory has loaded, the data captured above is empty, so this must be decided at mount too
+  const [error, setError] = useState<string | null>(() => archiveBlockedReason(store) ?? null);
 
   const handleConfirm = async () => {
     setShowConfirm(false);
+    const blocked = archiveBlockedReason(store);
+    if (blocked) {
+      setError(blocked);
+      return;
+    }
     setArchiving(true);
     setError(null);
     try {

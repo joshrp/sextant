@@ -72,13 +72,13 @@ describe('ExportPane - Duplicate Factory Names Bug Fix', () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mockStore = null as any;
 
-  const renderExportPane = () => {
+  const renderExportPane = (getExportableData: () => Promise<ExportableZone[]> = mockGetExportableData) => {
     return render(
       <PlannerContext.Provider
         value={{
           store: mockStore,
           bulkImport: mockBulkImport,
-          getExportableData: mockGetExportableData,
+          getExportableData,
           importWelcomeFactory: async () => {},
         }}
       >
@@ -184,5 +184,20 @@ describe('ExportPane - Duplicate Factory Names Bug Fix', () => {
     await waitFor(() => {
       expect(screen.getByText(/0 of 3 factories selected/)).toBeInTheDocument();
     });
+  });
+
+  it('should say which factories were skipped, and why', async () => {
+    renderExportPane(async () => [{
+      ...mockExportableZones[0],
+      skipped: [
+        { id: 'glass', name: 'Glass', reason: 'newer' },
+        { id: 'farm', name: 'Farm', reason: 'unreadable' },
+      ],
+    }, { id: 'zone-3', name: 'Zone 3', factories: [], unreadable: true }]);
+
+    expect(await screen.findByText('Saved by a newer version of the calculator: Glass (Zone 1)')).toBeInTheDocument();
+    expect(screen.getByText("Couldn't be read: Farm (Zone 1)")).toBeInTheDocument();
+    expect(screen.getByText(/Whole zones that couldn't be read.*: Zone 3/)).toBeInTheDocument();
+    expect(screen.getByText(/0 of 2 factories selected/)).toBeInTheDocument();
   });
 });

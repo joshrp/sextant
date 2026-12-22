@@ -36,10 +36,14 @@ export default function ZoneHeader({ selectedZone }: { selectedZone?: string }) 
     if (!editingZoneId) return;
 
     // Delete the zone
-    deleteZone(editingZoneId);
+    deleteZone(editingZoneId).catch(e => {
+      console.error("Failed to delete zone", editingZoneId, e);
+      alert(`Zone "${editingZone?.name}" couldn't be deleted, and nothing in it was removed. ${e instanceof Error ? e.message : String(e)}`);
+    });
     setEditingZoneId(null);
 
-    // Navigate to another zone if the deleted zone was selected
+    // Navigate to another zone if the deleted zone was selected. Not waited for, as it's usually instant,
+    // and until it's done the zone is still listed and can be opened again
     if (editingZoneId === selectedZone) {
       const remainingZones = zones.filter(z => z.id !== editingZoneId);
       if (remainingZones.length > 0) {
@@ -119,7 +123,7 @@ export default function ZoneHeader({ selectedZone }: { selectedZone?: string }) 
       <span>Help</span>
     </Link>
 
-    {(isCreatingNew || editingZoneId) && (
+    {(isCreatingNew || editingZone) && (
       <ZoneEditDialog
         isOpen={true}
         zoneId={editingZoneId || undefined}

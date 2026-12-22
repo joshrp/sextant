@@ -62,6 +62,7 @@ export function Factory() {
   /** Create an annotation node at the given position and immediately open its edit dialog.
    * When given the sentinel position, smart positioning is used to find a free slot. */
   const addAnnotationNode = useCallback((position: { x: number; y: number }) => {
+    if (store.getState().loadError) return;
     const resolvedPosition = isSentinelPosition(position) && smartPositionRef.current
       ? smartPositionRef.current(null)
       : position;
@@ -72,7 +73,7 @@ export function Factory() {
       data: { text: '', autoEdit: true },
     };
     addNode(newNode);
-  }, [addNode]);
+  }, [addNode, store]);
 
   // Sidebar resize state. The width is per-tab view state, so it comes from sessionStorage
   // rather than the planner store — see app/context/viewState.ts.
@@ -232,6 +233,8 @@ export function Factory() {
   }, [addNode, onConnect]);
 
   const addNewRecipe = useCallback((recipe: AddRecipeNode) => {
+    // The top bar stays usable for its settings link, but nothing added would be saved
+    if (store.getState().loadError) return;
     // For sidebar/controls calls with sentinel position, inject the smart positioning callback from Graph
     if (isSentinelPosition(recipe.position) && !recipe.getSmartPosition && smartPositionRef.current) {
       recipe = { ...recipe, getSmartPosition: smartPositionRef.current };
@@ -281,7 +284,10 @@ export function Factory() {
         ><ChevronDoubleRightIcon className="w-full h-full block" /></div>
         <div
           ref={sidebarRef}
+          // Nothing added here would be saved
+          inert={Boolean(loadError)}
           className="
+          inert:opacity-30
           flex flex-col bg-zinc-950
           overflow-y-scroll overflow-x-hidden
           w-[calc(100%)] h-full

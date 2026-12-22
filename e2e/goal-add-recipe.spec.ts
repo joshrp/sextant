@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { addGoalWithRecipe } from './helpers/goals';
+import { openMyFactory } from './helpers/navigation';
 
 /**
  * E2E tests for the "also add a producer/consumer" checkbox on goal creation.
@@ -15,7 +16,7 @@ import { addGoalWithRecipe } from './helpers/goals';
 test.describe('Add producer/consumer on goal creation', () => {
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('./zones/main/my-factory', { waitUntil: 'domcontentloaded' });
+    await openMyFactory(page);
   });
 
   test('single-recipe product auto-places a node and skips the picker', async ({ page }) => {
