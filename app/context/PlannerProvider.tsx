@@ -4,9 +4,10 @@ import { createStore } from "zustand";
 
 import { devtools, persist, type StorageValue } from "zustand/middleware";
 import { setDebugSolver } from "~/factory/solver/solver";
-import FactoryStore from "~/context/store";
+import FactoryStore, { parseSavedFactory } from "~/context/store";
+import { NewerRecipeDataError, waitForFactoryLoad } from "~/context/factoryLoad";
 import hydration from "~/hydration";
-import type { ExportableFactory, ExportableZone } from "~/types/bulkOperations";
+import type { ExportableFactory, ExportableZone, SkippedFactory } from "~/types/bulkOperations";
 import { PlannerContext, type BulkImportItem } from "./PlannerContext";
 import type { ProductionZoneStore, ProductionZoneStoreData } from "./ZoneStore";
 import { createZoneStore } from "./ZoneStore";
@@ -99,6 +100,7 @@ export const PlannerProvider = ({ children }: { children: ReactNode }) => {
 
         // Create the factory store with the actual ID and import data without running solver
         const factoryStore = FactoryStore(zoneIdb, { id: actualFactoryId, name: factoryName }, getZoneModifiers);
+        await waitForFactoryLoad(factoryStore.Graph);
         await factoryStore.Graph.getState().importData(item.data, { skipSolver: true });
         importedFactoryStores.push(factoryStore);
         
@@ -130,12 +132,13 @@ export const PlannerProvider = ({ children }: { children: ReactNode }) => {
     for (const zone of zones) {
       const zoneIdb = getZoneIdb(zone.id);
       if (!zoneIdb) continue;
+      const unreadableZone: ExportableZone = { id: zone.id, name: zone.name, icon: zone.icon, factories: [], unreadable: true };
 
       // Try to get cached zone store or read from IDB
       let factories: ProductionZoneStoreData['factories'] = [];
       const cached = getCachedZoneStore(zone.id);
       
-      if (cached?.store) {
+      if (cached?.store.persist.hasHydrated()) {
         factories = cached.store.getState().factories;
       } else {
         // Read factory list from IDB directly
@@ -144,10 +147,12 @@ export const PlannerProvider = ({ children }: { children: ReactNode }) => {
           const zoneData = await db.get(zoneObjectStore, 'current-state');
           if (zoneData) {
             const parsed = JSON.parse(zoneData, hydration.reviver);
-            factories = parsed.state?.factories || [];
+            if (!Array.isArray(parsed?.state?.factories)) throw new Error("Saved zone has no factory list");
+            factories = parsed.state.factories;
           }
         } catch (err) {
           console.warn("Failed to read zone data for export:", zone.id, err);
+          exportableZones.push(unreadableZone);
           continue;
         }
       }
@@ -169,6 +174,7 @@ export const PlannerProvider = ({ children }: { children: ReactNode }) => {
 
       // Get factory data for each factory
       const exportableFactories: ExportableFactory[] = [];
+      const skipped: SkippedFactory[] = [];
 
       const sortedFactoriesForExport = [...factories].sort((a, b) => a.order - b.order);
       for (const factory of sortedFactoriesForExport) {
@@ -176,10 +182,11 @@ export const PlannerProvider = ({ children }: { children: ReactNode }) => {
           const db = await zoneIdb;
           const factoryData = await db.get('factories', factory.id);
           
-          if (factoryData) {
-            const parsed = JSON.parse(factoryData, hydration.reviver);
-            const state = parsed.state || parsed;
-            
+          if (!factoryData) {
+            skipped.push({ id: factory.id, name: factory.name, reason: "unreadable" });
+          } else {
+            const { state } = parseSavedFactory(factoryData);
+
             exportableFactories.push({
               id: factory.id,
               zoneId: zone.id,
@@ -200,6 +207,7 @@ export const PlannerProvider = ({ children }: { children: ReactNode }) => {
           }
         } catch (err) {
           console.warn("Failed to read factory data for export:", factory.id, err);
+          skipped.push({ id: factory.id, name: factory.name, reason: err instanceof NewerRecipeDataError ? "newer" : "unreadable" });
         }
       }
 
@@ -208,6 +216,7 @@ export const PlannerProvider = ({ children }: { children: ReactNode }) => {
         name: zone.name,
         icon: zone.icon,
         factories: exportableFactories,
+        skipped,
         modifiers: zoneModifiers ?? undefined,
       });
     }

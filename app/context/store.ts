@@ -21,6 +21,7 @@ import type { IDB } from "~/context/idb";
 import type { FactoryFixture } from "../factory/fixtures";
 import type { ZoneModifiers } from "~/context/zoneModifiers";
 import { DEFAULT_ZONE_MODIFIERS } from "~/context/zoneModifiers";
+import { createSaveGate, KNOWN_RECIPE_DATA_VERSION, NEWER_SAVE_MESSAGE, NewerRecipeDataError, NOT_SAVED_NEWER_MESSAGE, NOT_SAVED_UNREADABLE_MESSAGE, UNREADABLE_SAVE_MESSAGE } from "~/context/factoryLoad";
 
 export type GetZoneModifiers = () => ZoneModifiers;
 
@@ -118,12 +119,35 @@ export interface GraphStore extends GraphSolutionState, GraphStoreActions {
 
   /** Saved React Flow viewport (pan/zoom). Undefined means "auto-fit" (e.g. new or imported factories). */
   viewport?: Viewport;
+
+  /** Version of the recipe IDs in this factory. Set by later releases, which rename recipes. */
+  recipeDataVersion?: number;
+
+  /** Set when the saved factory couldn't be loaded. Nothing is saved while it's set, so the save isn't overwritten. */
+  loadError?: string;
 }
 
 // export type FactoryStore = UseBoundStore<StoreApi<GraphStore>>;
 export type FactoryStore = ReturnType<typeof Store>;
 
 export type GraphStoreProps = { id: string, name: string };
+
+/** Parses a factory saved in IndexedDB. Throws if it's damaged, or from a release with newer recipe IDs. */
+export function parseSavedFactory(str: string): StorageValue<GraphStore> {
+  const data = JSON.parse(str, hydration.reviver) as StorageValue<GraphStore> | null;
+  const state = data?.state;
+  if (!state || typeof state !== "object") throw new Error("Saved factory has no data");
+  // Anything unexpected is treated as newer too, as this version never writes it
+  const version = state.recipeDataVersion ?? 0;
+  if (!Number.isInteger(version) || version < 0 || version > KNOWN_RECIPE_DATA_VERSION) throw new NewerRecipeDataError();
+  const isObject = (value: unknown) => typeof value === "object" && value !== null;
+  for (const key of ["nodes", "edges", "goals"] as const) {
+    if (state[key] !== undefined && !(Array.isArray(state[key]) && state[key].every(isObject))) throw new Error(`Saved factory has invalid ${key}`);
+  }
+  if (state.nodes && !state.nodes.every(node => isObject(node.data))) throw new Error("Saved factory has a node without data");
+  delete state.loadError;
+  return data;
+}
 
 const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZoneModifiers) => {
   const Historical = createStore<{ lastUpdated: number | null }>()(
@@ -155,6 +179,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
       )
     )
   );
+  const saveGate = createSaveGate();
+  // The save as this tab last read or wrote it
+  let knownSave: string | undefined;
   const Graph = createStore<GraphStore>()(
     devtools(
       persist(
@@ -559,16 +586,46 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
           storage: {
             getItem: async (name) => {
               const str = await (await idb).get("factories", name);
-
               if (!str) return null;
-              const data = JSON.parse(str, hydration.reviver);
+              const data = parseSavedFactory(str);
+              knownSave = str;
               return data;
             },
             setItem: async (name, newValue: StorageValue<GraphStore>) => {
+              if (!saveGate.canWrite()) return;
               const str = JSON.stringify(newValue, hydration.replacer);
-              return (await idb).put("factories", str, name)
+              // Checking and writing in one transaction means another tab can't save in between
+              const tx = (await idb).transaction("factories", "readwrite");
+              const saved: string | undefined = await tx.store.get(name);
+              if (saved && saved !== knownSave) {
+                try {
+                  parseSavedFactory(saved);
+                } catch (error) {
+                  console.error("Another tab changed factory", id, error);
+                  if (saveGate.shut())
+                    Graph.setState({ loadError: error instanceof NewerRecipeDataError ? NOT_SAVED_NEWER_MESSAGE : NOT_SAVED_UNREADABLE_MESSAGE });
+                  return;
+                }
+              }
+              await Promise.all([tx.store.put(str, name), tx.done]);
+              knownSave = str;
             },
             removeItem: () => { },
+          },
+          partialize: (state) => ({ ...state, loadError: undefined }),
+          onRehydrateStorage: () => {
+            saveGate.startLoading();
+            return (_state, error) => {
+              if (error) {
+                console.error("Failed to load factory", id, error);
+                if (saveGate.failLoading())
+                  Graph.setState({ loadError: error instanceof NewerRecipeDataError ? NEWER_SAVE_MESSAGE : UNREADABLE_SAVE_MESSAGE });
+                return;
+              }
+              const needsSave = saveGate.finishLoading();
+              // Any set saves the whole factory, as it is now that the save has been merged in
+              if (needsSave || Graph.getState().loadError) Graph.setState({ loadError: undefined });
+            };
           },
           migrate: (persistedState: unknown, currentVersion: number) => {
             if (!persistedState || !('id' in (persistedState as GraphStore))) {

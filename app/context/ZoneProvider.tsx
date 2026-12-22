@@ -1,7 +1,8 @@
 import { useRef, type ReactNode } from "react";
 import { ProductionZoneContext } from "./ZoneContext";
 import type { GraphCoreData, GraphImportData } from "~/context/store";
-import FactoryStore from "./store";
+import FactoryStore, { parseSavedFactory } from "./store";
+import { waitForFactoryLoad } from "./factoryLoad";
 import { getIdb, deleteFactoryFromIdb, type IDB } from "./idb";
 import {
   archiveFactory as archiveFactoryToIdb,
@@ -64,6 +65,11 @@ export const ProductionZoneProvider = ({ zoneId, zoneName, children }: { zoneId:
         const factory = storeRef.current.getState().factories.find(f => f.id === factoryId);
         if (!factory) throw new Error("Factory not found: " + factoryId);
 
+        // Archiving is followed by deleting the save, so refuse if it isn't one we can read,
+        // e.g. another tab running a newer version has saved it since
+        const saved = await (await idbRef.current).get("factories", factoryId);
+        if (saved) parseSavedFactory(saved);
+
         return archiveFactoryToIdb(idbRef.current, factoryData, zoneName, {
           id: factory.id,
           icon: factory.icon,
@@ -87,6 +93,7 @@ export const ProductionZoneProvider = ({ zoneId, zoneName, children }: { zoneId:
         const getZoneModifiers = () => storeRef.current?.getState().modifiers ?? DEFAULT_ZONE_MODIFIERS;
 
         const newStore = FactoryStore(idbRef.current, { id: newId, name: data.name }, getZoneModifiers);
+        await waitForFactoryLoad(newStore.Graph);
         await newStore.Graph.getState().importData(data);
 
         storeRef.current.getState().newFactory(data.name, newId);

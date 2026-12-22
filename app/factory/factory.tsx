@@ -15,6 +15,7 @@ import {
 import { ChevronDoubleRightIcon } from "@heroicons/react/24/outline";
 import { ReactFlowProvider } from "@xyflow/react";
 import { FactoryOverlayBar } from "~/components/FactoryOverlayBar";
+import { LoadErrorOverlay } from "~/components/FactoryLoadMessages";
 import FactoryControls from "~/context/FactoryControls";
 import { usePlannerStore } from "~/context/PlannerContext";
 import useFactory, { useFactoryStore } from "../context/FactoryContext";
@@ -51,6 +52,7 @@ export function Factory() {
   const addNode = useFactoryStore(state => state.addNode);
   const onConnect = useFactoryStore(state => state.onConnect);
   const hasNodes = useFactoryStore(state => state.nodes.length > 0);
+  const loadError = useFactoryStore(state => state.loadError);
 
   const [addRecipeNode, setAddRecipeNode] = useState<AddRecipeNode | null>(null);
   const recipeSelectorProduct = addRecipeNode ? products.get(addRecipeNode.productId) : null
@@ -58,6 +60,7 @@ export function Factory() {
   /** Create an annotation node at the given position and immediately open its edit dialog.
    * When given the sentinel position, smart positioning is used to find a free slot. */
   const addAnnotationNode = useCallback((position: { x: number; y: number }) => {
+    if (store.getState().loadError) return;
     const resolvedPosition = isSentinelPosition(position) && smartPositionRef.current
       ? smartPositionRef.current(null)
       : position;
@@ -68,7 +71,7 @@ export function Factory() {
       data: { text: '', autoEdit: true },
     };
     addNode(newNode);
-  }, [addNode]);
+  }, [addNode, store]);
 
   // Sidebar resize state
   const sidebarWidth = usePlannerStore((state) => state.sidebarWidth);
@@ -234,6 +237,8 @@ export function Factory() {
   }, [addNode, onConnect]);
 
   const addNewRecipe = useCallback((recipe: AddRecipeNode) => {
+    // The top bar stays usable for its settings link, but nothing added would be saved
+    if (store.getState().loadError) return;
     // For sidebar/controls calls with sentinel position, inject the smart positioning callback from Graph
     if (isSentinelPosition(recipe.position) && !recipe.getSmartPosition && smartPositionRef.current) {
       recipe = { ...recipe, getSmartPosition: smartPositionRef.current };
@@ -283,7 +288,10 @@ export function Factory() {
         ><ChevronDoubleRightIcon className="w-full h-full block" /></div>
         <div
           ref={sidebarRef}
+          // Nothing added here would be saved
+          inert={Boolean(loadError)}
           className="
+          inert:opacity-30
           flex flex-col bg-zinc-950
           overflow-y-scroll overflow-x-hidden
           w-[calc(100%)] h-full
@@ -297,7 +305,8 @@ export function Factory() {
       <div className="flex-1">
         <div className="w-full h-full relative">
           <FactoryOverlayBar />
-          {!hasNodes && (
+          {loadError && <LoadErrorOverlay message={loadError} onReload={() => window.location.reload()} />}
+          {!hasNodes && !loadError && (
             <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
               <EmptyStateCard
                 variant="centered"

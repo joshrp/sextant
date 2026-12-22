@@ -19,6 +19,16 @@ export interface ExportableFactory {
 }
 
 /**
+ * Factory left out of the export because its save can't be used
+ */
+export interface SkippedFactory {
+  id: string;
+  name: string;
+  /** "newer": saved by a later release. "unreadable": missing or damaged. */
+  reason: "newer" | "unreadable";
+}
+
+/**
  * Zone with its factories for display
  */
 export interface ExportableZone {
@@ -26,6 +36,10 @@ export interface ExportableZone {
   name: string;
   icon?: string;
   factories: ExportableFactory[];
+  /** Factories in this zone that can't be exported. Their names are still taken. */
+  skipped?: SkippedFactory[];
+  /** Set when the zone itself couldn't be read, so its factories aren't known */
+  unreadable?: boolean;
   /** Modifiers for this zone — absent when all values are default */
   modifiers?: ZoneModifiers;
 }
