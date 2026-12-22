@@ -684,8 +684,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
               const needsSave = saveGate.finishLoading();
               // Any set saves the whole factory, as it is now that the save has been merged in
               if (needsSave || Graph.getState().loadError) Graph.setState({ loadError: undefined });
-              // The saved solver graph still has the old recipes, rebuild it and re-solve
-              if (recipesMigrated) Graph.getState().graphUpdateAction();
+              // After migrating, the saved solver graph still has the old recipes. A restored backup has none
+              const { graph, nodes, graphUpdateAction } = Graph.getState();
+              if (recipesMigrated || (!graph && nodes.some(n => n.type === "recipe-node"))) graphUpdateAction();
             };
           },
           migrate: (persistedState: unknown, currentVersion: number) => {

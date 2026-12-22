@@ -73,3 +73,7 @@ export async function getFactoryBackup(idb: IDB, key: string): Promise<FactoryBa
   if (!backup) throw new Error("This backup no longer exists.");
   return backup;
 }
+
+export async function deleteFactoryBackup(idb: IDB, key: string): Promise<void> {
+  await (await idb).delete(factoryBackupStore, key);
+}

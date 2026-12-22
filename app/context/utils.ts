@@ -12,9 +12,9 @@ export function factoryIdFromName(name: string): string {
  * An ID for a factory being imported or restored, which has no save under it yet.
  * A save can be left over from a factory that's no longer in the zone's list, and must not be replaced.
  */
-export async function unusedFactoryId(idb: IDB, name: string, factories: { id: string }[]): Promise<string> {
+export async function unusedFactoryId(idb: IDB, name: string, factories: { id: string }[], prefix = ""): Promise<string> {
   const db = await idb;
-  const base = factoryIdFromName(name);
+  const base = prefix + factoryIdFromName(name);
   let id = base;
   for (let n = 2; factories.some(f => f.id === id) || await db.getKey("factories", id) !== undefined; n++) id = `${base}-${n}`;
   return id;

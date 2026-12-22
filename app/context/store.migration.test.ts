@@ -39,6 +39,13 @@ describe("Loading a saved factory", () => {
     expect(state.recipeDataVersion).toBe(currentRecipeDataVersion());
   });
 
+  test("with recipes but no solver graph builds one, as a restored backup needs", async () => {
+    const [{ node }] = oldSaveNodes;
+    const current = { ...node, data: { ...node.data, recipeId: expected[0] } } as typeof node;
+    const state = await loadSaved("no-graph", { nodes: [current], recipeDataVersion: currentRecipeDataVersion() });
+    expect(state.graph?.graph[node.id]?.recipeId).toBe(expected[0]);
+  });
+
   test("stamped with the current recipe data version is not migrated again", async () => {
     // An old ID in a current save would be a recipe a later update reintroduced, not the renamed one
     const state = await loadSaved("current-save", { nodes, recipeDataVersion: currentRecipeDataVersion() });

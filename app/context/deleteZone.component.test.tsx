@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { openDB } from 'idb';
 import { addFactory } from './addFactory';
-import { backupFactory } from './factoryBackup';
+import { backupFactory, getFactoryBackup } from './factoryBackup';
 import { getCachedFactoryStore } from './factoryCache';
 import { waitForFactoryLoad } from './factoryLoad';
-import { factoryBackupStore, getIdb, zoneObjectStore } from './idb';
+import { factoryBackupStore, getIdb, isZoneDeleted, zoneObjectStore } from './idb';
 import usePlanner from './PlannerContext';
 import { PlannerProvider } from './PlannerProvider';
 import Store from './store';
@@ -21,7 +21,7 @@ vi.mock('~/onboarding/templateFactory', () => ({ loadTemplateFactory: async () =
 // The real ones, unless a test deletes the zone around them
 vi.mock('./factoryBackup', async importOriginal => {
   const actual = await importOriginal<typeof import('./factoryBackup')>();
-  return { ...actual, backupFactory: vi.fn(actual.backupFactory) };
+  return { ...actual, backupFactory: vi.fn(actual.backupFactory), getFactoryBackup: vi.fn(actual.getFactoryBackup) };
 });
 const actualBackup = await vi.importActual<typeof import('./factoryBackup')>('./factoryBackup');
 
@@ -254,6 +254,36 @@ describe('deleting a zone', () => {
       // Rejects if it shows an error, such as that the backup couldn't be made
       expect((await openFactory()).nodes).toEqual([]);
       await settle();
+      expect(await readZone(id)).toEqual(empty);
+    });
+
+    it.each(['before', 'while'])("doesn't restore a backup if the zone is deleted %s it's being stored", async when => {
+      const name = `Restoring ${when}`;
+      const id = await openZone(name);
+      await openFactory();
+      const [{ key }] = await zone.listBackups();
+      const { idb, store } = zone;
+      let recreating: Promise<void> | undefined;
+      if (when === 'before') {
+        vi.mocked(getFactoryBackup).mockImplementationOnce(async (...args) => {
+          const backup = await actualBackup.getFactoryBackup(...args);
+          await (recreating = recreate(id, name));
+          return backup;
+        });
+      } else {
+        const { add } = IDBObjectStore.prototype;
+        vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementationOnce(function (this: IDBObjectStore, ...args) {
+          recreating = recreate(id, name);
+          // Not finished until the deletion has started, which then waits for it
+          const keepOpen = () => { if (!isZoneDeleted(idb)) this.count().onsuccess = keepOpen; };
+          keepOpen();
+          return add.apply(this, args);
+        });
+      }
+      await expect(zone.restoreBackup(key)).rejects.toThrow('The zone was deleted');
+      await recreating;
+      await settle();
+      expect(store.getState().factories).toEqual([]);
       expect(await readZone(id)).toEqual(empty);
     });
   });

@@ -4,15 +4,17 @@ import type { GraphCoreData, GraphImportData } from "~/context/store";
 import FactoryStore, { parseSavedFactory } from "./store";
 import { addFactory } from "./addFactory";
 import { clearCachedFactoryStore, closeCachedFactoryStore } from "./factoryCache";
-import { getIdb, deleteFactoryFromIdb, type IDB } from "./idb";
+import { getIdb, deleteFactoryFromIdb, isZoneDeleted, type IDB } from "./idb";
 import {
   archiveFactory as archiveFactoryToIdb,
   listArchivedFactories as listArchivedFactoriesFromIdb,
   restoreArchivedFactory as restoreArchivedFactoryFromIdb,
   deleteArchivedFactory as deleteArchivedFactoryFromIdb,
 } from "./factoryArchive";
+import { deleteFactoryBackup, getFactoryBackup, listFactoryBackups } from "./factoryBackup";
 import { getCachedZoneStore, setCachedZoneStore } from "./zoneCache";
-import { factoryIdFromName } from "./utils";
+import { factoryIdFromName, unusedFactoryId } from "./utils";
+import hydration from "~/hydration";
 import { createZoneStore } from "./ZoneStore";
 import type { ProductionZoneStore } from "./ZoneStore";
 import { DEFAULT_ZONE_MODIFIERS } from "./zoneModifiers";
@@ -121,6 +123,57 @@ export const ProductionZoneProvider = ({ zoneId, zoneName, children }: { zoneId:
       deleteArchivedFactory: async (archiveId: string) => {
         if (!idbRef.current) return;
         return deleteArchivedFactoryFromIdb(idbRef.current, archiveId);
+      },
+
+      listBackups: async () => {
+        if (!idbRef.current) return [];
+        return listFactoryBackups(idbRef.current);
+      },
+
+      getBackup: async (key: string) => {
+        if (!idbRef.current) throw new Error("IDB not initialized");
+        return getFactoryBackup(idbRef.current, key);
+      },
+
+      restoreBackup: async (key: string) => {
+        if (!storeRef.current) throw new Error("Store not initialized");
+        if (!idbRef.current) throw new Error("IDB not initialized");
+        const idb = idbRef.current;
+        const zoneStore = storeRef.current;
+
+        try {
+          const backup = await getFactoryBackup(idb, key);
+          // Not importData, which would lose manifolds, weights, scoring and viewport
+          const { data } = parseSavedFactory(backup.original);
+
+          const factories = zoneStore.getState().factories;
+          let name = `${backup.name} (before update)`;
+          for (let n = 2; factories.some(f => f.name === name); n++) name = `${backup.name} (before update ${n})`;
+          // Other IDs are made from names, which can't give a "~", so nothing created meanwhile can take this one
+          const id = await unusedFactoryId(idb, name, factories, "restored~");
+
+          data.state.id = id;
+          data.state.name = name;
+          // It has the old recipe IDs. Opening the factory builds a new one and solves it
+          delete data.state.graph;
+          // add fails rather than overwrite a factory
+          const db = await idb;
+          const tx = db.transaction("factories", "readwrite");
+          await Promise.all([tx.store.add(JSON.stringify(data, hydration.replacer), id), tx.done]);
+
+          // The save went with the zone, and a new one with the same name mustn't seem to have it
+          if (isZoneDeleted(idb)) throw new Error("The zone was deleted");
+          return zoneStore.getState().newFactory(name, id, backup.icon);
+        } catch (e) {
+          // Its connection is closed, which gives an error that would mean nothing to the player
+          if (isZoneDeleted(idb)) throw new Error("The zone was deleted", { cause: e });
+          throw e;
+        }
+      },
+
+      deleteBackup: async (key: string) => {
+        if (!idbRef.current) return;
+        return deleteFactoryBackup(idbRef.current, key);
       },
     }}>
       {children}
