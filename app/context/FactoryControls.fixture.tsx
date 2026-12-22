@@ -9,6 +9,7 @@ const createFixture = (
   stateOverrides?: {
     solutionStatus?: 'Solved' | 'Infeasible' | 'Running';
     scoringMethod?: 'infra' | 'inputs' | 'footprint' | 'outputs';
+    loadError?: string;
   },
   fixtureNameInit?: string,
 ) => {
@@ -67,6 +68,11 @@ export default {
   'Infeasible State': () => createFixture('-infeasible', {
     solutionStatus: 'Infeasible',
     scoringMethod: 'infra',
+  }),
+
+  'Blocked State': () => createFixture('-blocked', {
+    solutionStatus: 'Running',
+    loadError: 'This factory could not be loaded',
   }),
 
   'Running State': () => createFixture('-running', {

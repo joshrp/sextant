@@ -26,6 +26,7 @@ export default function FactoryControls({
   const solution = useFactoryStore(useShallow(state => state.solution));
   const scoringMethod = useFactoryStore(useShallow(state => state.scoringMethod));
   const graphUpdateAction = useFactoryStore(useShallow(state => state.graphUpdateAction));
+  const isBlocked = useFactoryStore(state => Boolean(state.loadError));
 
   // if (solution?.infrastructure == undefined) useFactory().store.getState().solutionUpdateAction(false);
   const setScoreMethod = useFactoryStore(state => state.setScoreMethod);
@@ -126,25 +127,27 @@ export default function FactoryControls({
     <button
       className="p-1 block cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
       onClick={graphUpdateAction}
-      disabled={isEmpty}
-      title={isEmpty ? "Add goals and recipes first" : "Re-run solver"}
+      disabled={isEmpty || isBlocked}
+      title={isBlocked ? "This factory can't be changed" : isEmpty ? "Add goals and recipes first" : "Re-run solver"}
       data-testid="factory-controls-graph-update-button"
     ><ArrowPathRoundedSquareIcon className="mx-auto w-6" /></button>
 
     <Menu key="factory-menu" as="div" className="relative">
-      <MenuButton className="cursor-pointer h-full" data-testid="factory-controls-solution-method-menu-button">
+      <MenuButton disabled={isBlocked} className="cursor-pointer disabled:cursor-not-allowed h-full" data-testid="factory-controls-solution-method-menu-button">
         <div
-          data-solved={solutionStatus == "Solved" || null}
-          data-blocked={["Infeasible", "Error"].includes(solutionStatus ?? '') || null}
-          data-running={solutionStatus == "Running" || null}
-          data-partial={solutionStatus == "Partial" || null}
+          data-solved={(!isBlocked && solutionStatus == "Solved") || null}
+          data-blocked={isBlocked || ["Infeasible", "Error"].includes(solutionStatus ?? '') || null}
+          data-running={(!isBlocked && solutionStatus == "Running") || null}
+          data-partial={(!isBlocked && solutionStatus == "Partial") || null}
           className="pl-12 text-bold text-md text-center h-full
         border-zinc-400 border-2 rounded  content-center-safe
         data-partial:border-amber-500 data-partial:bg-amber-900/10
         data-running:border-blue-500
         data-solved:border-green-700 data-blocked:bg-red-700
         ">
-          {(solutionStatus == "Infeasible") ? (<>
+          {isBlocked ? (<>
+            <span className="font-bold">Blocked</span>
+          </>) : (solutionStatus == "Infeasible") ? (<>
             <span className="font-bold">Unsolvable</span>
           </>) : (solutionStatus == "Running") ? (<>
             <span className="font-bold">Solving...</span>

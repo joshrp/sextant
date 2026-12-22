@@ -223,7 +223,8 @@ export async function solutionUpdateAction<T extends SolutionUpdateStateInputs>(
   solver: typeof solve;
   autoSolve?: boolean;
 }): Promise<SolutionUpdateStateOutputs> {
-  if (!state.graph) return {};
+  // Nothing to solve, so don't leave it saying "Solving..."
+  if (!state.graph) return { solutionStatus: undefined };
 
   // Validate goals against the graph before solving
   const goalErrors = validateGoals(state.graph, state.goals);
