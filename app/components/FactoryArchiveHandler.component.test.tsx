@@ -22,7 +22,7 @@ const makeSave = (state = {}) => JSON.stringify({
 
 const putSave = async (zoneId: string, save: string) => (await getIdb(zoneId)!).put('factories', save, factoryId);
 const readSave = async (zoneId: string) => (await getIdb(zoneId)!).get('factories', factoryId);
-const readArchive = async (zoneId: string) => (await getIdb(zoneId)!).get(factoryArchiveStore, factoryId);
+const readArchive = async (zoneId: string) => (await (await getIdb(zoneId)!).getAll(factoryArchiveStore))[0];
 
 /** Lists the zone's factories, so a test can wait for the zone to load. */
 function FactoryNames() {

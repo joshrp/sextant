@@ -6,6 +6,7 @@ import { factoryArchiveStore, type IDB } from "./idb";
  * Metadata about an archived factory for display purposes
  */
 export interface ArchivedFactoryMetadata {
+  /** Key of this archive. Older archives use the factory's ID; newer ones add the time, so same-named factories don't clash. */
   id: string;
   name: string;
   icon?: string;
@@ -39,12 +40,13 @@ export async function archiveFactory(
   const minified = minify(factoryData, zoneName, metadata.icon);
   const compressed = await compress(minified);
 
+  const archivedAt = Date.now();
   const archived: ArchivedFactory = {
-    id: metadata.id,
+    id: `${metadata.id}@${archivedAt}`,
     name: factoryData.name,
     icon: metadata.icon,
     description: metadata.description,
-    archivedAt: Date.now(),
+    archivedAt,
     nodeCount: factoryData.nodes.length,
     edgeCount: factoryData.edges.length,
     goalCount: factoryData.goals.length,
@@ -52,7 +54,8 @@ export async function archiveFactory(
   };
 
   const db = await idb;
-  await db.put(factoryArchiveStore, JSON.stringify(archived), archived.id);
+  // add fails rather than replace another archive
+  await db.add(factoryArchiveStore, JSON.stringify(archived), archived.id);
 
   return {
     id: archived.id,
