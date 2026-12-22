@@ -1,7 +1,9 @@
 import "fake-indexeddb/auto";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import hydration from "~/hydration";
-import { getIdb } from "./idb";
+import { BACKUP_FAILED_MESSAGE, NOT_SAVED_NEWER_MESSAGE, UNREADABLE_SAVE_MESSAGE, waitForFactoryLoad } from "./factoryLoad";
+import { getFactoryBackup, listFactoryBackups } from "./factoryBackup";
+import { deleteFactoryFromIdb, factoryBackupStore, getIdb } from "./idb";
 import Store, { parseSavedFactory, type GraphStore } from "./store";
 import { minify, minifyBulk, unminify, unminifyBulk } from "../factory/importexport/importexport";
 import { DEFAULT_ZONE_MODIFIERS } from "./zoneModifiers";
@@ -157,5 +159,207 @@ describe("Exporting a saved factory that hasn't been opened since a data update"
     const imported = unminifyBulk(minifyBulk([{ state, zoneName: "zone" }]));
 
     expect(imported.factories[0].nodes.map(n => "recipeId" in n.data && n.data.recipeId)).toEqual(oldSaveNodes.map(({ expected }) => expected));
+  });
+});
+
+describe("Backing up a factory before it's updated", () => {
+  const viewport = { x: 1, y: 2, zoom: 1 };
+  const nodes = oldSaveNodes.map(({ node }) => node);
+  const annotation = { id: "note", type: "annotation-node", position: { x: 0, y: 0 }, data: { text: "Note" } };
+  /** Spacing and order JSON.stringify wouldn't reproduce, to show the backup is the original and not a rewrite of it */
+  const makeSave = (id: string, state: object = { nodes }) =>
+    ` { "version": 2, "state": ${JSON.stringify({ goals: [], edges: [], name: "Saved", id, ...state }, hydration.replacer)} }`;
+
+  const put = async (id: string, save: string) => (await getIdb(id)!).put("factories", save, id);
+  const readRaw = async (id: string): Promise<string | undefined> => (await getIdb(id)!).get("factories", id);
+  const open = (id: string) => Store(getIdb(id)!, { id, name: "Steel" }, () => DEFAULT_ZONE_MODIFIERS).Graph;
+  const originals = async (id: string) => {
+    const idb = getIdb(id)!;
+    const backups = await listFactoryBackups(idb);
+    return Object.fromEntries(await Promise.all(backups.map(async b => [b.key, (await getFactoryBackup(idb, b.key)).original])));
+  };
+  const settle = () => new Promise(resolve => setTimeout(resolve, 50));
+
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  test("keeps the exact original, once", async () => {
+    const id = "backup-exact";
+    const save = makeSave(id);
+    await put(id, save);
+    await waitForFactoryLoad(open(id));
+    await savedAtCurrentVersion(id);
+
+    const [backup] = await listFactoryBackups(getIdb(id)!);
+    expect(backup).toMatchObject({ key: `${id}@v0`, factoryId: id, name: "Steel", fromVersion: 0, toVersion: currentRecipeDataVersion() });
+    expect(Math.abs(Date.now() - backup.backedUpAt)).toBeLessThan(10_000);
+    expect(await originals(id)).toEqual({ [`${id}@v0`]: save });
+
+    await waitForFactoryLoad(open(id));
+    await settle();
+    expect(await originals(id)).toEqual({ [`${id}@v0`]: save });
+  });
+
+  test("is done before the updated factory is written", async () => {
+    const id = "backup-first";
+    await put(id, makeSave(id));
+    const writes: string[] = [];
+    for (const method of ["add", "put"] as const) {
+      const real = IDBObjectStore.prototype[method];
+      vi.spyOn(IDBObjectStore.prototype, method).mockImplementation(function (this: IDBObjectStore, ...args) {
+        writes.push(this.name);
+        return real.apply(this, args);
+      });
+    }
+    const graph = open(id);
+    graph.getState().setViewport(viewport);
+    await waitForFactoryLoad(graph);
+    await savedAtCurrentVersion(id);
+
+    expect(writes[0]).toBe(factoryBackupStore);
+    expect(writes).toContain("factories");
+  });
+
+  test.each([
+    ["no recipe data version", { nodes: [annotation] }],
+    ["recipe data version 0", { nodes: [annotation], recipeDataVersion: 0 }],
+    ["only goals", { nodes: [], goals: [{ productId: "Product_Iron", qty: 1, type: "eq", dir: "output" }] }],
+    ["only a recipe the game removed", { nodes: removedRecipeSave.nodes.slice(0, 1) }],
+  ])("is made even if no recipe IDs change or nothing is left: %s", async (name, state) => {
+    const id = "backup-stamp-" + name;
+    const save = makeSave(id, state);
+    await put(id, save);
+    const graph = open(id);
+    await waitForFactoryLoad(graph);
+    graph.getState().setViewport(viewport);
+    await savedAtCurrentVersion(id);
+    expect(Object.values(await originals(id))).toEqual([save]);
+  });
+
+  test.each([
+    ["at the current version", { nodes, recipeDataVersion: currentRecipeDataVersion() }],
+    ["with nothing in it", { nodes: [] }],
+  ])("isn't made for a factory %s", async (name, state) => {
+    const id = "backup-none-" + name;
+    await put(id, makeSave(id, state));
+    const graph = open(id);
+    await waitForFactoryLoad(graph);
+    graph.getState().setViewport(viewport);
+    await settle();
+    expect(graph.getState().loadError).toBeUndefined();
+    expect(await originals(id)).toEqual({});
+  });
+
+  test("two tabs opening the factory at once make one backup", async () => {
+    const id = "backup-race";
+    const save = makeSave(id);
+    await put(id, save);
+    await Promise.all([open(id), open(id), open(id)].map(waitForFactoryLoad));
+    expect(await originals(id)).toEqual({ [`${id}@v0`]: save });
+  });
+
+  test("a deleted factory's backup is kept, and another factory using its ID gets its own", async () => {
+    const id = "backup-reused";
+    const first = makeSave(id);
+    await put(id, first);
+    await waitForFactoryLoad(open(id));
+    await savedAtCurrentVersion(id);
+    await deleteFactoryFromIdb(getIdb(id)!, id);
+    expect(await originals(id)).toEqual({ [`${id}@v0`]: first });
+
+    const second = makeSave(id, { nodes: [annotation] });
+    await put(id, second);
+    await waitForFactoryLoad(open(id));
+    await waitForFactoryLoad(open(id));
+    expect(await originals(id)).toEqual({ [`${id}@v0`]: first, [`${id}@v0-2`]: second });
+
+    // The second's own backup is still recognised once the first is gone
+    await (await getIdb(id)!).delete(factoryBackupStore, `${id}@v0`);
+    await waitForFactoryLoad(open(id));
+    expect(await originals(id)).toEqual({ [`${id}@v0-2`]: second });
+  });
+
+  test.each([
+    ["the write is refused", () => { throw new DOMException("Full", "QuotaExceededError"); }],
+    ["the commit is refused", (store: IDBObjectStore, add: () => IDBRequest<IDBValidKey>) => {
+      const request = add();
+      request.addEventListener("success", () => store.transaction.abort());
+      return request;
+    }],
+  ])("if it can't be made, the factory isn't opened or changed: %s", async (name, fail) => {
+    const id = "backup-fails-" + name;
+    const save = makeSave(id);
+    await put(id, save);
+    const add = IDBObjectStore.prototype.add;
+    vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(function (this: IDBObjectStore, ...args) {
+      return fail(this, () => add.apply(this, args));
+    });
+
+    const graph = open(id);
+    graph.getState().setViewport(viewport);
+    await vi.waitFor(() => expect(graph.getState().loadError).toBe(BACKUP_FAILED_MESSAGE));
+    graph.getState().setViewport({ ...viewport, zoom: 2 });
+    await settle();
+    expect(await readRaw(id)).toBe(save);
+    expect(await originals(id)).toEqual({});
+
+    // Works again once there's room
+    vi.restoreAllMocks();
+    await graph.persist.rehydrate();
+    expect(graph.getState().loadError).toBeUndefined();
+    expect(await originals(id)).toEqual({ [`${id}@v0`]: save });
+  });
+
+  test("a save with a damaged node shows an error and is left alone", async () => {
+    const id = "damaged-node";
+    const save = makeSave(id, { nodes: [...nodes, { id: "bad", type: "recipe-node", position: { x: 0, y: 0 }, data: null }] });
+    await put(id, save);
+    const graph = open(id);
+    graph.getState().setViewport(viewport);
+    await vi.waitFor(() => expect(graph.getState().loadError).toBe(UNREADABLE_SAVE_MESSAGE));
+    graph.getState().setViewport({ ...viewport, zoom: 2 });
+    await settle();
+    expect(await readRaw(id)).toBe(save);
+  });
+
+  test.each(["abc", -1, 0.5, false])("a save with the invalid version %j is refused, not updated or backed up", async (recipeDataVersion) => {
+    const id = "invalid-version-" + JSON.stringify(recipeDataVersion);
+    const save = makeSave(id, { nodes, recipeDataVersion });
+    await put(id, save);
+    const graph = open(id);
+    graph.getState().setViewport(viewport);
+    await vi.waitFor(() => expect(graph.getState().loadError).toMatch(/newer version/));
+    await settle();
+    expect(await readRaw(id)).toBe(save);
+    expect(await originals(id)).toEqual({});
+  });
+
+  test("the updated factory may replace the older save it came from, but not a newer one", async () => {
+    const id = "backup-then-newer";
+    const save = makeSave(id);
+    await put(id, save);
+    const graph = open(id);
+    await waitForFactoryLoad(graph);
+    await savedAtCurrentVersion(id);
+    expect(graph.getState().loadError).toBeUndefined();
+
+    const newer = makeSave(id, { nodes, recipeDataVersion: currentRecipeDataVersion() + 1 });
+    await put(id, newer);
+    graph.getState().setViewport(viewport);
+    await vi.waitFor(() => expect(graph.getState().loadError).toBe(NOT_SAVED_NEWER_MESSAGE));
+    await settle();
+    expect(await readRaw(id)).toBe(newer);
+    expect(await originals(id)).toEqual({ [`${id}@v0`]: save });
+  });
+
+  test("setting weights before loading finishes doesn't overwrite a newer save", async () => {
+    const id = "newer-early-weights";
+    const save = makeSave(id, { nodes, recipeDataVersion: currentRecipeDataVersion() + 1 });
+    await put(id, save);
+    const graph = open(id);
+    graph.getState().setBaseWeights({ base: "late", infrastructure: new Map([["workers", 5]]), products: new Map() });
+    await vi.waitFor(() => expect(graph.getState().loadError).toMatch(/newer version/));
+    await settle();
+    expect(await readRaw(id)).toBe(save);
+    expect(await originals(id)).toEqual({});
   });
 });

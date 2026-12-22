@@ -6,6 +6,8 @@ const isTests = typeof process !== "undefined" && process.env.NODE_ENV === "test
 const indexedDBVersion = 3;
 export const zoneObjectStore = 'zone-settings';
 export const factoryArchiveStore = 'factory-archive';
+/** Factories as they were before a game data update. In every database since version 1, but unused until 0.8.8. */
+export const factoryBackupStore = 'factory-history';
 
 // Every connection this tab has opened to a zone since it was created, so deleting the zone can shut them all
 type ZoneConnections = { deleted: boolean, open: IDBPDatabase[] };
@@ -43,7 +45,7 @@ const openZoneDb = (zoneId: string) => {
       if (oldVersion < 1) {
         db.createObjectStore(zoneObjectStore);
         db.createObjectStore("factories");
-        db.createObjectStore("factory-history");
+        db.createObjectStore(factoryBackupStore);
       }
       if (oldVersion < 3) {
         db.createObjectStore(factoryArchiveStore);
@@ -93,6 +95,7 @@ export async function deleteIdb(zoneId: string): Promise<void> {
   }
 }
 
+/** Deletes the saved factory. Its backups are kept, only the player deletes those. */
 export async function deleteFactoryFromIdb(idb: IDB, factoryId: string): Promise<void> {
   // One transaction, so if either can't be deleted the factory is left whole
   const tx = (await idb).transaction("factories", "readwrite");

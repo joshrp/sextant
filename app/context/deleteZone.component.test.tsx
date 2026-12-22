@@ -2,16 +2,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { openDB } from 'idb';
 import { addFactory } from './addFactory';
+import { backupFactory } from './factoryBackup';
 import { getCachedFactoryStore } from './factoryCache';
-import { getIdb, zoneObjectStore } from './idb';
+import { waitForFactoryLoad } from './factoryLoad';
+import { factoryBackupStore, getIdb, zoneObjectStore } from './idb';
 import usePlanner from './PlannerContext';
 import { PlannerProvider } from './PlannerProvider';
+import Store from './store';
 import { getCachedZoneStore } from './zoneCache';
 import useProductionZone from './ZoneContext';
+import { DEFAULT_ZONE_MODIFIERS } from './zoneModifiers';
 import { ProductionZoneProvider } from './ZoneProvider';
+import { removedRecipeSave } from '~/test/fixtures/oldSave';
 
 // Keep the first-visit factories out of the test zone
 vi.mock('~/onboarding/templateFactory', () => ({ loadTemplateFactory: async () => { throw new Error('not in tests'); } }));
+
+// The real ones, unless a test deletes the zone around them
+vi.mock('./factoryBackup', async importOriginal => {
+  const actual = await importOriginal<typeof import('./factoryBackup')>();
+  return { ...actual, backupFactory: vi.fn(actual.backupFactory) };
+});
+const actualBackup = await vi.importActual<typeof import('./factoryBackup')>('./factoryBackup');
 
 const item = (name: string, targetZoneId: string) => ({
   data: { name, icon: '', zoneName: '', nodes: [{ id: 'a', type: 'annotation-node' as const, position: { x: 0, y: 0 }, data: { text: name } }], edges: [], goals: [] },
@@ -25,10 +37,11 @@ async function readZone(zoneId: string) {
   const zone = await db.get(zoneObjectStore, 'current-state');
   const saves = await db.getAllKeys('factories');
   const archives = await db.count('factory-archive');
+  const backups = await db.count(factoryBackupStore);
   db.close();
-  return { listed: zone ? JSON.parse(zone).state.factories.map((f: { name: string }) => f.name) : [], saves, archives };
+  return { listed: zone ? JSON.parse(zone).state.factories.map((f: { name: string }) => f.name) : [], saves, archives, backups };
 }
-const empty = { listed: [], saves: [], archives: 0 };
+const empty = { listed: [], saves: [], archives: 0, backups: 0 };
 
 let planner: ReturnType<typeof usePlanner>;
 let zone: ReturnType<typeof useProductionZone>;
@@ -198,5 +211,50 @@ describe('deleting a zone', () => {
     expect(isListed(id)).toBe(true);
     await act(() => planner.bulkImport([item('New', id)]));
     expect(await readZone(id)).toMatchObject({ listed: ['Old', 'New'], saves: ['new', 'old'] });
+  });
+
+  describe('with a factory from before a game data update', () => {
+    /** A new zone, open, with an old save that isn't. */
+    async function openZone(name: string) {
+      const id = newZone(name);
+      await (await getIdb(id)!).put('factories', JSON.stringify({
+        state: { id: 'old', name: 'Old', nodes: removedRecipeSave.nodes, edges: removedRecipeSave.edges, goals: [] }, version: 2,
+      }), 'old');
+      render(<ProductionZoneProvider zoneId={id} zoneName={name}><CaptureZone /></ProductionZoneProvider>);
+      await waitFor(() => expect(zone.store.persist.hasHydrated()).toBe(true));
+      return id;
+    }
+    /** Opens the old save, which backs it up first. */
+    async function openFactory() {
+      const { Graph } = Store(zone.idb, { id: 'old', name: 'Old' }, () => DEFAULT_ZONE_MODIFIERS);
+      await waitForFactoryLoad(Graph);
+      return Graph.getState();
+    }
+    async function recreate(id: string, name: string) {
+      await deleteZone(id);
+      expect(newZone(name)).toBe(id);
+    }
+
+    it('deletes its backups', async () => {
+      const id = await openZone('Backups');
+      await openFactory();
+      expect(await readZone(id)).toMatchObject({ backups: 1 });
+      await deleteZone(id);
+      expect(await readZone(id)).toEqual(empty);
+    });
+
+    it.each(['before', 'after'])("doesn't back up or load a factory if the zone is deleted just %s its backup is made", async when => {
+      const name = `Backing up ${when}`;
+      const id = await openZone(name);
+      vi.mocked(backupFactory).mockImplementationOnce(async (...args) => {
+        if (when === 'before') await recreate(id, name);
+        await actualBackup.backupFactory(...args);
+        if (when === 'after') await recreate(id, name);
+      });
+      // Rejects if it shows an error, such as that the backup couldn't be made
+      expect((await openFactory()).nodes).toEqual([]);
+      await settle();
+      expect(await readZone(id)).toEqual(empty);
+    });
   });
 });

@@ -5,6 +5,7 @@ export const UNREADABLE_SAVE_MESSAGE = "This factory couldn't be loaded. Your sa
 /** Shown when another tab has changed the save since this one opened the factory, so this tab stops saving. */
 export const NOT_SAVED_NEWER_MESSAGE = "This factory was updated by a newer version of the calculator in another tab. That save is safe, but your latest change here wasn't saved. Reload the page to continue.";
 export const NOT_SAVED_UNREADABLE_MESSAGE = "This factory's save was changed outside this tab and can't be read, so it has been left alone. Your latest change here wasn't saved. Try reloading the page.";
+export const BACKUP_FAILED_MESSAGE = "This factory needs updating for the new game version, but a backup couldn't be made first, so it wasn't opened. Your saved factory hasn't been changed. Try reloading the page. If that doesn't help, your disk may be full. You can still export this factory from the settings menu.";
 
 /** The save uses recipe IDs from a later release, so opening or saving it here would break it. */
 export class NewerRecipeDataError extends Error {
@@ -13,6 +14,18 @@ export class NewerRecipeDataError extends Error {
     this.name = "NewerRecipeDataError";
   }
 }
+
+/** The save needs updating but couldn't be backed up first, so it was left alone. */
+export class FactoryBackupError extends Error {
+  constructor(cause: unknown) {
+    super(BACKUP_FAILED_MESSAGE, { cause });
+    this.name = "FactoryBackupError";
+  }
+}
+
+/** What to tell the player when a factory fails to load. */
+export const loadErrorMessage = (error: unknown) =>
+  error instanceof NewerRecipeDataError || error instanceof FactoryBackupError ? error.message : UNREADABLE_SAVE_MESSAGE;
 
 /**
  * Stops a factory store writing to IndexedDB until its save has loaded, so an empty store can't

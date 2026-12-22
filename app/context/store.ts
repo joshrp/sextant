@@ -22,7 +22,8 @@ import { isZoneDeleted, type IDB } from "~/context/idb";
 import type { FactoryFixture } from "../factory/fixtures";
 import type { ZoneModifiers } from "~/context/zoneModifiers";
 import { isDefaultModifiers } from "~/context/zoneModifiers";
-import { createSaveGate, NEWER_SAVE_MESSAGE, NewerRecipeDataError, NOT_SAVED_NEWER_MESSAGE, NOT_SAVED_UNREADABLE_MESSAGE, UNREADABLE_SAVE_MESSAGE } from "~/context/factoryLoad";
+import { createSaveGate, loadErrorMessage, NewerRecipeDataError, NOT_SAVED_NEWER_MESSAGE, NOT_SAVED_UNREADABLE_MESSAGE } from "~/context/factoryLoad";
+import { backupFactory } from "~/context/factoryBackup";
 
 export type GetZoneModifiers = () => ZoneModifiers;
 
@@ -137,13 +138,22 @@ export type FactoryStore = ReturnType<typeof Store>;
 
 export type GraphStoreProps = { id: string, name: string };
 
+export type ParsedFactory = {
+  data: StorageValue<GraphStore>;
+  /** Whether any recipe IDs changed, which leaves the saved solver graph out of date */
+  migrated: boolean;
+  savedVersion: number;
+  /** Whether saving this would replace a factory from an older version, so it must be backed up first */
+  needsBackup: boolean;
+};
+
 /**
  * Parses a factory saved in IndexedDB and brings its recipe IDs up to the current recipe data version.
  * Throws if it's damaged, or from a release with newer recipe IDs.
  * Anything reading saved factories directly, not through the store, must use this too, or it sees old recipe IDs.
  * Recipe IDs are game data, not save format, so they're versioned separately from the persist version.
  */
-export function parseSavedFactory(str: string): { data: StorageValue<GraphStore>; migrated: boolean } {
+export function parseSavedFactory(str: string): ParsedFactory {
   const data = JSON.parse(str, hydration.reviver) as StorageValue<GraphStore> | null;
   const state = data?.state;
   if (!state || typeof state !== "object") throw new Error("Saved factory has no data");
@@ -156,13 +166,15 @@ export function parseSavedFactory(str: string): { data: StorageValue<GraphStore>
   }
   if (state.nodes && !state.nodes.every(node => isObject(node.data))) throw new Error("Saved factory has a node without data");
   delete state.loadError;
+  // Even if no recipe IDs change, the version does. Checked before migrating, which can remove every node
+  const needsBackup = savedVersion < currentRecipeDataVersion() && Boolean(state.nodes?.length || state.goals?.length);
 
   const { nodes, edges, removedRecipes, changed } = migrateFactoryRecipes(state.nodes ?? [], state.edges ?? [], savedVersion);
   state.nodes = nodes;
   state.edges = edges;
   state.recipeDataVersion = currentRecipeDataVersion();
   if (removedRecipes.length > 0) state.removedRecipes = [...new Set([...state.removedRecipes ?? [], ...removedRecipes])];
-  return { data, migrated: changed };
+  return { data, migrated: changed, savedVersion, needsBackup };
 }
 
 const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZoneModifiers) => {
@@ -611,14 +623,26 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
           name: id,
           version: 2,
           storage: {
-            getItem: async (name) => {
+            getItem: async (key) => {
               const db = await idb;
               recipesMigrated = false;
               if (isZoneDeleted(idb)) return null;
-              const str = await db.get("factories", name);
+              const str = await db.get("factories", key);
               if (!str) return null;
-              const { data, migrated } = parseSavedFactory(str);
+              const { data, migrated, savedVersion, needsBackup } = parseSavedFactory(str);
+              if (needsBackup) {
+                try {
+                  await backupFactory(idb, {
+                    factoryId: key, name, fromVersion: savedVersion, toVersion: currentRecipeDataVersion(), original: str,
+                  });
+                } catch (e) {
+                  // Expected if the zone was deleted, so there's nothing to tell the player
+                  if (!isZoneDeleted(idb)) throw e;
+                }
+                if (isZoneDeleted(idb)) return null;
+              }
               recipesMigrated = migrated;
+              // Only now it's backed up may it be saved over
               knownSave = str;
               return data;
             },
@@ -654,7 +678,7 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
               if (error) {
                 console.error("Failed to load factory", id, error);
                 if (saveGate.failLoading())
-                  Graph.setState({ loadError: error instanceof NewerRecipeDataError ? NEWER_SAVE_MESSAGE : UNREADABLE_SAVE_MESSAGE });
+                  Graph.setState({ loadError: loadErrorMessage(error) });
                 return;
               }
               const needsSave = saveGate.finishLoading();

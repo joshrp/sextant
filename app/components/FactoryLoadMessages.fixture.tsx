@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { NEWER_SAVE_MESSAGE, UNREADABLE_SAVE_MESSAGE } from "~/context/factoryLoad";
+import { BACKUP_FAILED_MESSAGE, NEWER_SAVE_MESSAGE, UNREADABLE_SAVE_MESSAGE } from "~/context/factoryLoad";
 import { LoadErrorOverlay, RemovedRecipesNotice, SkippedFactoriesNotice } from "./FactoryLoadMessages";
 
 /** Stand-in for the factory canvas the messages sit on, with something behind them to cover. */
@@ -21,6 +21,7 @@ const removedRecipes = (recipes: string[]) => {
 export default {
   "Saved by a newer version": () => canvas(<LoadErrorOverlay message={NEWER_SAVE_MESSAGE} onReload={() => alert("Reload")} />),
   "Couldn't be loaded": () => canvas(<LoadErrorOverlay message={UNREADABLE_SAVE_MESSAGE} onReload={() => alert("Reload")} />),
+  "Couldn't be backed up": () => canvas(<LoadErrorOverlay message={BACKUP_FAILED_MESSAGE} onReload={() => alert("Reload")} />),
   "Skipped from export": () => (
     <SkippedFactoriesNotice factories={[
       { id: "steel", name: "Steel", reason: "newer", zoneName: "Default" },
