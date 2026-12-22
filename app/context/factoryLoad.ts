@@ -22,12 +22,12 @@ export class NewerRecipeDataError extends Error {
  * overwrite a save that is still loading or that failed to load.
  */
 export function createSaveGate() {
-  let status: "loading" | "ready" | "failed" = "loading";
+  let status: "loading" | "ready" | "failed" | "closed" = "loading";
   let writeBlocked = false;
 
   return {
     /** Call each time a load starts, including reloads. */
-    startLoading: () => { status = "loading"; },
+    startLoading: () => { if (status !== "closed") status = "loading"; },
     /** Whether a write may go ahead. A write refused while loading is remembered for `finishLoading`. */
     canWrite: () => {
       if (status === "loading") writeBlocked = true;
@@ -35,6 +35,7 @@ export function createSaveGate() {
     },
     /** Opens the gate. Returns true if a write was refused while loading, so the caller must save now. */
     finishLoading: () => {
+      if (status === "closed") return false;
       const needsSave = writeBlocked;
       status = "ready";
       writeBlocked = false;
@@ -42,7 +43,7 @@ export function createSaveGate() {
     },
     /** Keeps the gate shut. Ignored once loaded: zustand also reports errors thrown by its listeners here. */
     failLoading: () => {
-      if (status === "ready") return false;
+      if (status !== "loading") return false;
       status = "failed";
       return true;
     },
@@ -52,6 +53,8 @@ export function createSaveGate() {
       status = "failed";
       return true;
     },
+    /** Shuts the gate for good, once the save is being deleted. */
+    close: () => { status = "closed"; },
   };
 }
 

@@ -607,6 +607,8 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
                   return;
                 }
               }
+              // Deleted while waiting
+              if (!saveGate.canWrite()) return;
               await Promise.all([tx.store.put(str, name), tx.done]);
               knownSave = str;
             },
@@ -651,7 +653,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
 
   return {
     Graph,
-    Historical
+    Historical,
+    /** Stops this store saving for good. Call before deleting the factory. */
+    close: saveGate.close,
   }
 }
 

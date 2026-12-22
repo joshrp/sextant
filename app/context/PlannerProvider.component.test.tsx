@@ -2,8 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import usePlanner from './PlannerContext';
 import { PlannerProvider } from './PlannerProvider';
+import { getCachedFactoryStore, setCachedFactoryStore } from './factoryCache';
+import { waitForFactoryLoad } from './factoryLoad';
 import { getIdb, zoneObjectStore } from './idb';
-import { setCachedZoneStore } from './zoneCache';
+import FactoryStore from './store';
+import { getCachedZoneStore, setCachedZoneStore } from './zoneCache';
 import { createZoneStore } from './ZoneStore';
 import { DEFAULT_ZONE_MODIFIERS } from './zoneModifiers';
 
@@ -61,18 +64,88 @@ describe('PlannerProvider', () => {
     planner.store.setState({ zones: [{ id: 'main', name: 'Default', order: 0 }] });
   });
 
-  it('saves every factory in a bulk import', async () => {
+  const importItem = (name: string, text = name) => ({
+    data: { name, icon: '', zoneName: '', nodes: [{ ...nodes[0], data: { text } }], edges: [], goals: [] }, targetZoneId: zoneId,
+  });
+  const listed = () => getCachedZoneStore(zoneId)!.store.getState().factories;
+  const savedText = async (name: string) => {
+    const { id } = listed().find(f => f.name === name)!;
+    const save = await (await getIdb(zoneId)!).get('factories', id);
+    return JSON.parse(save).state.nodes[0].data.text;
+  };
+
+  it('imports every factory under a new ID when a save is left over from an unlisted one', async () => {
+    const db = await getIdb(zoneId)!;
+    const leftovers = { 'left-newer': makeSave('left-newer', { recipeDataVersion: 1 }), 'left-corrupt': '{"state":', 'left-readable': makeSave('left-readable') };
+    for (const [id, save] of Object.entries(leftovers)) await db.put('factories', save, id);
+
     render(<PlannerProvider><CapturePlanner /></PlannerProvider>);
-    const names = ['Import one', 'Import two'];
-    await act(() => planner.bulkImport(names.map(name => ({
-      data: { name, icon: '', zoneName: '', nodes, edges: [], goals: [] }, targetZoneId: zoneId,
-    }))));
+    const names = ['Left newer', 'Left corrupt', 'Left readable', 'No leftover'];
+    await act(() => planner.bulkImport(names.map(name => importItem(name))));
+
+    for (const name of names) expect(await savedText(name)).toBe(name);
+    for (const [id, save] of Object.entries(leftovers)) expect(await db.get('factories', id)).toBe(save);
+  });
+
+  it("carries on when one factory can't be imported, and says which", async () => {
+    render(<PlannerProvider><CapturePlanner /></PlannerProvider>);
+    const broken = importItem('Broken');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    broken.data.nodes = null as any;
+    await act(() => expect(planner.bulkImport([importItem('Before'), broken, importItem('After')])).rejects.toThrow(/Broken/));
+
+    expect(listed().map(f => f.name)).toEqual(expect.arrayContaining(['Before', 'After']));
+    expect(listed().map(f => f.name)).not.toContain('Broken');
+    expect(await savedText('After')).toBe('After');
+  });
+
+  it("doesn't list a factory whose store couldn't load, as the import wouldn't be saved", async () => {
+    render(<PlannerProvider><CapturePlanner /></PlannerProvider>);
+    const get = IDBObjectStore.prototype.get;
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (this: IDBObjectStore, key) {
+      if (key === 'unlucky') throw new Error('Database error');
+      return get.call(this, key);
+    });
+    await act(() => expect(planner.bulkImport([importItem('Unlucky'), importItem('Lucky')])).rejects.toThrow("Couldn't import: Unlucky. Everything else was imported."));
+    vi.restoreAllMocks();
+    expect(listed().map(f => f.name)).not.toContain('Unlucky');
+    expect(await savedText('Lucky')).toBe('Lucky');
+  });
+
+  it('keeps both when the player creates a factory with the same name during the import', async () => {
+    render(<PlannerProvider><CapturePlanner /></PlannerProvider>);
+    await act(() => planner.bulkImport([importItem('Opener')]));
+    const get = IDBObjectStore.prototype.get;
+    let created: string | undefined;
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (this: IDBObjectStore, key) {
+      if (key === 'racer') created ??= getCachedZoneStore(zoneId)!.store.getState().newFactory('Racer');
+      return get.call(this, key);
+    });
+    await act(() => planner.bulkImport([importItem('Racer')]));
+    vi.restoreAllMocks();
 
     const db = await getIdb(zoneId)!;
-    await waitFor(async () => {
-      const saves = (await db.getAll('factories')).filter(s => names.some(n => s.includes(`"name":"${n}"`)));
-      expect(saves).toHaveLength(2);
-      for (const save of saves) expect(JSON.parse(save).state.nodes).toHaveLength(1);
-    });
+    const [mine, imported] = listed().filter(f => f.name === 'Racer').map(f => f.id);
+    expect(mine).toBe(created);
+    expect(await db.get('factories', mine)).toBeUndefined();
+    expect(JSON.parse(await db.get('factories', imported)).state.nodes[0].data.text).toBe('Racer');
+  });
+
+  it('forgets the factories in a deleted zone, and stops saving them', async () => {
+    render(<PlannerProvider><CapturePlanner /></PlannerProvider>);
+    await waitFor(() => expect(planner.store.persist.hasHydrated()).toBe(true));
+    const id = planner.store.getState().newZone('Doomed');
+    const db = await getIdb(id)!;
+    const factory = FactoryStore(getIdb(id)!, { id: 'steel', name: 'Steel' }, () => DEFAULT_ZONE_MODIFIERS);
+    setCachedFactoryStore(id, 'steel', factory);
+    await waitForFactoryLoad(factory.Graph);
+
+    await planner.store.getState().deleteZone(id);
+    expect(getCachedFactoryStore(id, 'steel')).toBeUndefined();
+
+    // A solve still running when the zone went
+    factory.Graph.getState().setViewport({ x: 1, y: 1, zoom: 1 });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(await db.get('factories', 'steel')).toBeUndefined();
   });
 });

@@ -294,3 +294,23 @@ describe("Loading again", () => {
     expect(store.getState()).toMatchObject({ nodes, viewport });
   });
 });
+
+test("a write already waiting on the database is dropped if the factory is deleted", async () => {
+  const id = "deleted-while-waiting";
+  let reads = 0;
+  let release: (() => void) | undefined;
+  const put = vi.fn(async () => { });
+  // The first read is the load, the second is the check before writing
+  const idb = fakeIdb({
+    get: async (_store, name) => name === id && ++reads === 2 ? new Promise<undefined>(resolve => { release = () => resolve(undefined); }) : undefined,
+    put,
+  });
+  const store = Store(idb, { id, name: "Saved" }, () => DEFAULT_ZONE_MODIFIERS);
+  await waitForFactoryLoad(store.Graph);
+  store.Graph.getState().setViewport(viewport);
+  await vi.waitFor(() => expect(release).toBeDefined());
+  store.close();
+  release!();
+  await settle();
+  expect(put).not.toHaveBeenCalled();
+});

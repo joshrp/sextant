@@ -2,7 +2,8 @@ import { useRef, type ReactNode } from "react";
 import { ProductionZoneContext } from "./ZoneContext";
 import type { GraphCoreData, GraphImportData } from "~/context/store";
 import FactoryStore, { parseSavedFactory } from "./store";
-import { waitForFactoryLoad } from "./factoryLoad";
+import { addFactory } from "./addFactory";
+import { clearCachedFactoryStore, closeCachedFactoryStore } from "./factoryCache";
 import { getIdb, deleteFactoryFromIdb, type IDB } from "./idb";
 import {
   archiveFactory as archiveFactoryToIdb,
@@ -84,29 +85,24 @@ export const ProductionZoneProvider = ({ zoneId, zoneName, children }: { zoneId:
 
         const data = await restoreArchivedFactoryFromIdb(idbRef.current, archiveId);
 
-        // Create new factory ID (may be different from archive ID if name collision)
-        let newId = factoryIdFromName(data.name);
-        if (storeRef.current.getState().factories.find(f => f.id === newId)) {
-          newId = newId + "-" + Date.now().toString().slice(-4);
-        }
+        const { id, store } = await addFactory(idbRef.current, zoneId, storeRef.current, data);
+        await store.Graph.getState().graphUpdateAction();
 
-        const getZoneModifiers = () => storeRef.current?.getState().modifiers ?? DEFAULT_ZONE_MODIFIERS;
-
-        const newStore = FactoryStore(idbRef.current, { id: newId, name: data.name }, getZoneModifiers);
-        await waitForFactoryLoad(newStore.Graph);
-        await newStore.Graph.getState().importData(data);
-
-        storeRef.current.getState().newFactory(data.name, newId);
-
-        return newId;
+        return id;
       },
 
       // Remove factory from active list (does not archive)
       deleteFactory: async (factoryId: string) => {
         if (!storeRef.current) return;
         if (!idbRef.current) return;
-        await deleteFactoryFromIdb(idbRef.current, factoryId);
-        storeRef.current.getState().removeFactory(factoryId);
+        closeCachedFactoryStore(zoneId, factoryId);
+        try {
+          await deleteFactoryFromIdb(idbRef.current, factoryId);
+          storeRef.current.getState().removeFactory(factoryId);
+        } finally {
+          // Forgotten last, or a render before it's off the list would open it again
+          clearCachedFactoryStore(zoneId, factoryId);
+        }
       },
 
       // List all archived factories

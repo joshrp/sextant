@@ -35,7 +35,17 @@ export const deleteIdb = (zoneId: string) => {
 }
 
 export async function deleteFactoryFromIdb(idb: IDB, factoryId: string): Promise<void> {
-  const db = await idb;
-  await db.delete("factories", factoryId);
-  await db.delete("factories", factoryId + "_historical");
+  // One transaction, so if either can't be deleted the factory is left whole
+  const tx = (await idb).transaction("factories", "readwrite");
+  const deletes = [factoryId, factoryId + "_historical"].map(async key => tx.store.delete(key));
+  try {
+    await Promise.all([...deletes, tx.done]);
+  } catch (e) {
+    try {
+      tx.abort();
+    } catch {
+      // Already rolled back
+    }
+    throw e;
+  }
 }
