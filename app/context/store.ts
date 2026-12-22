@@ -17,7 +17,7 @@ import { createGraphModel, solve } from "../factory/solver/solver";
 import type { Constraint, FactoryGoal, GraphModel, GraphScoringMethod, ManifoldOptions, Solution, SolutionStatus } from "../factory/solver/types";
 import * as reducers from "~/context/reducers/graphReducers";
 import { minify } from "../factory/importexport/importexport";
-import type { IDB } from "~/context/idb";
+import { isZoneDeleted, type IDB } from "~/context/idb";
 import type { FactoryFixture } from "../factory/fixtures";
 import type { ZoneModifiers } from "~/context/zoneModifiers";
 import { DEFAULT_ZONE_MODIFIERS } from "~/context/zoneModifiers";
@@ -162,7 +162,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
           version: 1,
           storage: {
             getItem: async (name) => {
-              const str = await (await idb).get("factories", name);
+              const db = await idb;
+              if (isZoneDeleted(idb)) return null;
+              const str = await db.get("factories", name);
 
               if (!str) return null;
               const data = JSON.parse(str, hydration.reviver);
@@ -171,7 +173,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
             setItem: async (name, newValue: StorageValue<{ lastUpdated: number | null }>) => {
               const str = JSON.stringify(newValue, hydration.replacer);
 
-              return (await idb).put("factories", str, name)
+              const db = await idb;
+              if (isZoneDeleted(idb)) return;
+              return db.put("factories", str, name)
             },
             removeItem: () => { },
           },
@@ -585,7 +589,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
           version: 2,
           storage: {
             getItem: async (name) => {
-              const str = await (await idb).get("factories", name);
+              const db = await idb;
+              if (isZoneDeleted(idb)) return null;
+              const str = await db.get("factories", name);
               if (!str) return null;
               const data = parseSavedFactory(str);
               knownSave = str;
@@ -594,8 +600,10 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
             setItem: async (name, newValue: StorageValue<GraphStore>) => {
               if (!saveGate.canWrite()) return;
               const str = JSON.stringify(newValue, hydration.replacer);
+              const db = await idb;
+              if (isZoneDeleted(idb)) return;
               // Checking and writing in one transaction means another tab can't save in between
-              const tx = (await idb).transaction("factories", "readwrite");
+              const tx = db.transaction("factories", "readwrite");
               const saved: string | undefined = await tx.store.get(name);
               if (saved && saved !== knownSave) {
                 try {

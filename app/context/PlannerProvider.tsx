@@ -11,7 +11,7 @@ import type { ExportableFactory, ExportableZone, SkippedFactory } from "~/types/
 import { PlannerContext, type BulkImportItem } from "./PlannerContext";
 import type { ProductionZoneStore, ProductionZoneStoreData } from "./ZoneStore";
 import { createZoneStore } from "./ZoneStore";
-import { deleteIdb, getIdb as getZoneIdb, zoneObjectStore } from "./idb";
+import { deleteIdb, getIdb as getZoneIdb, isZoneDeleted, zoneObjectStore } from "./idb";
 import { clearCachedZoneFactories } from "./factoryCache";
 import { addFactory } from "./addFactory";
 import { clearCachedZoneStore, getCachedZoneStore, setCachedZoneStore } from "./zoneCache";
@@ -77,6 +77,7 @@ export const PlannerProvider = ({ children }: { children: ReactNode }) => {
         
         // Create and await hydration of the zone store
         zoneStore = await createZoneStoreAsync(zoneIdb, zoneId, zone.name);
+        if (isZoneDeleted(zoneIdb)) throw new Error("Zone was deleted: " + zone.name);
         setCachedZoneStore(zoneId, zoneStore, zoneIdb);
       }
 
@@ -336,7 +337,8 @@ export interface PlannerStoreData {
   newZone(name: string, icon?: string, description?: string): string;
   renameZone(id: string, newName: string): void;
   updateZone(id: string, updates: { name?: string; icon?: string; description?: string }): void;
-  deleteZone(id: string): void;
+  /** Rejects if the zone couldn't be deleted. It's then still listed, with everything in it. */
+  deleteZone(id: string): Promise<void>;
   setLastZone(zoneId: string): void;
   setSidebarWidth(width: number): void;
   setDebugSolver(enabled: boolean): void;
@@ -345,6 +347,7 @@ export interface PlannerStoreData {
 
 const Store = () => {
   const idb = getIdb();
+  const zoneDeletions = new Map<string, Promise<void>>();
 
   return createStore<PlannerStoreData>()(
     persist(
@@ -405,20 +408,39 @@ const Store = () => {
               zones: [...settings.zones]
             });
           },
-          deleteZone: async (id: string) => {
-            const settings = get();
-            const zone = settings.zones.find(z => z.id === id);
-            if (!zone) throw new Error("Zone not found");
-            
-            const filteredZones = settings.zones.filter(z => z.id !== id);
-            clearCachedZoneFactories(id);
-            await deleteIdb(id);
-            clearCachedZoneStore(id);
-            set({
-              zones: filteredZones,
-              // Clear lastZone if it was the deleted zone
-              lastZone: settings.lastZone === id ? undefined : settings.lastZone,
-            });
+          deleteZone: (id: string) => {
+            const deleteZone = async () => {
+              if (!get().zones.some(z => z.id === id)) throw new Error("Zone not found");
+
+              try {
+                await deleteIdb(id);
+              } catch (e) {
+                const cached = getCachedZoneStore(id);
+                if (cached && isZoneDeleted(cached.idb)) {
+                  // If it's still open, this renders it again with new stores, as the old ones no longer save
+                  clearCachedZoneFactories(id);
+                  clearCachedZoneStore(id);
+                  set({ zones: [...get().zones] });
+                }
+                throw e;
+              }
+              // Forgotten last, or a render before it's off the list would open it again
+              clearCachedZoneFactories(id);
+              clearCachedZoneStore(id);
+              const settings = get();
+              set({
+                zones: settings.zones.filter(z => z.id !== id),
+                // Clear lastZone if it was the deleted zone
+                lastZone: settings.lastZone === id ? undefined : settings.lastZone,
+              });
+            };
+            // Shared, as a second deletion could otherwise empty a new zone with the same name
+            let deletion = zoneDeletions.get(id);
+            if (!deletion) {
+              deletion = deleteZone().finally(() => zoneDeletions.delete(id));
+              zoneDeletions.set(id, deletion);
+            }
+            return deletion;
           },
           setLastZone: (zoneId: string) => {
             set({ lastZone: zoneId });

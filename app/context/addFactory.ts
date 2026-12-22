@@ -1,6 +1,6 @@
 import { setCachedFactoryStore } from "./factoryCache";
 import { waitForFactoryLoad } from "./factoryLoad";
-import type { IDB } from "./idb";
+import { isZoneDeleted, type IDB } from "./idb";
 import Store, { type FactoryStore, type GraphImportData } from "./store";
 import { unusedFactoryId } from "./utils";
 import type { ProductionZoneStore } from "./ZoneStore";
@@ -23,6 +23,8 @@ export async function addFactory(idb: IDB, zoneId: string, zoneStore: Production
   // Nothing here waits on the database, so the ID can't be taken before it's listed.
   // Listed last, so a factory that can't be imported isn't left in the list.
   await store.Graph.getState().importData(data, { skipSolver: true });
+  // A new zone with the same name mustn't be given this store, as it isn't saved
+  if (isZoneDeleted(idb)) throw new Error("The zone was deleted");
   // Opening it has to use this store, or the solve still to come would save over the player's changes
   setCachedFactoryStore(zoneId, id, store);
   zoneStore.getState().newFactory(data.name, id, icon);

@@ -135,7 +135,6 @@ describe('PlannerProvider', () => {
     render(<PlannerProvider><CapturePlanner /></PlannerProvider>);
     await waitFor(() => expect(planner.store.persist.hasHydrated()).toBe(true));
     const id = planner.store.getState().newZone('Doomed');
-    const db = await getIdb(id)!;
     const factory = FactoryStore(getIdb(id)!, { id: 'steel', name: 'Steel' }, () => DEFAULT_ZONE_MODIFIERS);
     setCachedFactoryStore(id, 'steel', factory);
     await waitForFactoryLoad(factory.Graph);
@@ -146,6 +145,6 @@ describe('PlannerProvider', () => {
     // A solve still running when the zone went
     factory.Graph.getState().setViewport({ x: 1, y: 1, zoom: 1 });
     await new Promise(resolve => setTimeout(resolve, 50));
-    expect(await db.get('factories', 'steel')).toBeUndefined();
+    expect(await (await getIdb(id)!).get('factories', 'steel')).toBeUndefined();
   });
 });
