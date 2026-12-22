@@ -8,7 +8,14 @@ import { waitForFactoryLoad } from './factoryLoad';
 import useProductionZone from './ZoneContext';
 import { ProductionZoneProvider } from './ZoneProvider';
 import { DEFAULT_ZONE_MODIFIERS } from './zoneModifiers';
+import { solve } from '~/factory/solver/solver';
 import type { GraphCoreData, GraphImportData } from './store';
+
+// The real solver, unless a test replaces it
+vi.mock('~/factory/solver/solver', async importOriginal => {
+  const actual = await importOriginal<typeof import('~/factory/solver/solver')>();
+  return { ...actual, solve: vi.fn(actual.solve) };
+});
 
 const factoryData = (text: string): GraphImportData => ({
   name: 'Steel', icon: '', zoneName: '', edges: [], goals: [],
@@ -68,6 +75,41 @@ describe('restoring an archived factory', () => {
     expect(await savedWhenListed).toBe(id);
     expect(JSON.parse(await readSave(id)).state.nodes[0].data.text).toBe('archived');
     expect(await readSave('steel')).toBe(leftover);
+  });
+
+  it('is done and saved even if the solver fails', async () => {
+    const zoneId = 'zone-restore-solver-fails';
+    await open(zoneId);
+    const archive = await archiveSteel();
+    const { solve: realSolve } = await vi.importActual<typeof import('~/factory/solver/solver')>('~/factory/solver/solver');
+    vi.mocked(solve).mockClear().mockRejectedValue(new Error('Worker error'));
+    try {
+      const id = await zone.restoreFactory(archive.id);
+      await settle();
+
+      expect(solve).toHaveBeenCalled();
+      expect(zone.store.getState().factories.map(f => f.id)).toEqual([id]);
+      expect(JSON.parse(await readSave(id)).state.nodes[0].data.text).toBe('archived');
+    } finally {
+      vi.mocked(solve).mockImplementation(realSolve);
+    }
+  });
+
+  it('is done only once the factory has been solved', async () => {
+    const zoneId = 'zone-restore-solved';
+    await open(zoneId);
+    const archive = await archiveSteel();
+    const { solve: realSolve } = await vi.importActual<typeof import('~/factory/solver/solver')>('~/factory/solver/solver');
+    vi.mocked(solve).mockImplementation(async (...args) => {
+      await settle();
+      return realSolve(...args);
+    });
+    try {
+      const id = await zone.restoreFactory(archive.id);
+      expect(getCachedFactoryStore(zoneId, id)?.Graph.getState().solutionStatus).toBe('Solved');
+    } finally {
+      vi.mocked(solve).mockImplementation(realSolve);
+    }
   });
 });
 

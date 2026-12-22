@@ -86,7 +86,13 @@ export const ProductionZoneProvider = ({ zoneId, zoneName, children }: { zoneId:
         const data = await restoreArchivedFactoryFromIdb(idbRef.current, archiveId);
 
         const { id, store } = await addFactory(idbRef.current, zoneId, storeRef.current, data);
-        await store.Graph.getState().graphUpdateAction();
+        // Waited for, as opening the factory starts another solve, which may not free manifolds and would
+        // show "Infeasible" if it finished last. The factory is already listed, so a failure is only logged.
+        try {
+          await store.Graph.getState().graphUpdateAction();
+        } catch (e) {
+          console.error("Failed to solve restored factory", id, e);
+        }
 
         return id;
       },
