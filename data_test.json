@@ -1605,7 +1605,9 @@
           "MicrochipMachine_MicrochipProdStage2B@MicrochipMachine",
           "MicrochipMachine_MicrochipProdStage2C@MicrochipMachine",
           "MicrochipMachine_MicrochipProdStage2D@MicrochipMachine",
-          "Balancer_Product_Copper"
+          "Balancer_Product_Copper",
+          "Microchips@MicrochipLine",
+          "Microchips@MicrochipLineT2"
         ],
         "output": [
           "CopperElectrolysisProcess@CopperElectrolysis",
@@ -1615,7 +1617,9 @@
       },
       "machines": {
         "input": [
-          "BalancerFlat"
+          "BalancerFlat",
+          "MicrochipLine",
+          "MicrochipLineT2"
         ],
         "output": [
           "BalancerFlat"
@@ -2303,7 +2307,9 @@
           "Balancer_Product_Gold",
           "Contract_Product_Bauxite_For_Product_Gold",
           "Contract_Product_CrudeOil_For_Product_Gold",
-          "Contract_Product_UraniumOre_For_Product_Gold"
+          "Contract_Product_UraniumOre_For_Product_Gold",
+          "Microchips@MicrochipLine",
+          "Microchips@MicrochipLineT2"
         ],
         "output": [
           "GoldSmelting@GoldFurnace",
@@ -2315,7 +2321,9 @@
       "machines": {
         "input": [
           "BalancerFlat",
-          "Contract"
+          "Contract",
+          "MicrochipLine",
+          "MicrochipLineT2"
         ],
         "output": [
           "BalancerFlat",
@@ -3257,7 +3265,9 @@
           "SolarCellMonoAssemblyT1@AssemblyRoboticT2",
           "MicrochipMachineT2_MicrochipProdStage1A@MicrochipMachineT2",
           "MicrochipMachine_MicrochipProdStage1A@MicrochipMachine",
-          "Balancer_Product_SiliconWafer"
+          "Balancer_Product_SiliconWafer",
+          "Microchips@MicrochipLine",
+          "Microchips@MicrochipLineT2"
         ],
         "output": [
           "SiliconCrystallization@SiliconCrystallizer",
@@ -3266,7 +3276,9 @@
       },
       "machines": {
         "input": [
-          "BalancerFlat"
+          "BalancerFlat",
+          "MicrochipLine",
+          "MicrochipLineT2"
         ],
         "output": [
           "BalancerFlat"
@@ -3474,7 +3486,9 @@
           "Launch_SpaceProbeParts_T1",
           "Launch_SpaceProbeParts_T2",
           "Launch_Crew_T1",
-          "Launch_Crew_T2"
+          "Launch_Crew_T2",
+          "Microchips@MicrochipLine",
+          "Microchips@MicrochipLineT2"
         ],
         "output": [
           "WaterDesalinationBasic@BasicDieselDistiller",
@@ -3512,7 +3526,9 @@
         "input": [
           "BalancerPipe",
           "ThermalStorage",
-          "RocketLaunchPad"
+          "RocketLaunchPad",
+          "MicrochipLine",
+          "MicrochipLineT2"
         ],
         "output": [
           "BalancerPipe",
@@ -4507,7 +4523,9 @@
           "GlassMixMixingWithAcid@IndustrialMixer",
           "MorphineProduction@ChemicalPlant2",
           "WasteAcidDumping@WasteDump",
-          "Balancer_Product_Acid"
+          "Balancer_Product_Acid",
+          "Microchips@MicrochipLine",
+          "Microchips@MicrochipLineT2"
         ],
         "output": [
           "AcidMixMixing@IndustrialMixerT2",
@@ -4517,7 +4535,9 @@
       },
       "machines": {
         "input": [
-          "BalancerPipe"
+          "BalancerPipe",
+          "MicrochipLine",
+          "MicrochipLineT2"
         ],
         "output": [
           "BalancerPipe"
@@ -4647,7 +4667,9 @@
           "MicrochipMachine_MicrochipProdStage2D@MicrochipMachine",
           "DisinfectantProduction@ChemicalPlant2",
           "DisinfectantProduction@ChemicalPlant",
-          "Balancer_Product_Plastic"
+          "Balancer_Product_Plastic",
+          "Microchips@MicrochipLine",
+          "Microchips@MicrochipLineT2"
         ],
         "output": [
           "PlasticMaking@PolymerizationPlant",
@@ -4657,7 +4679,9 @@
       },
       "machines": {
         "input": [
-          "BalancerFlat"
+          "BalancerFlat",
+          "MicrochipLine",
+          "MicrochipLineT2"
         ],
         "output": [
           "BalancerFlat"
@@ -7257,7 +7281,9 @@
         "output": [
           "MicrochipMachineT2_MicrochipProdFinalStage@MicrochipMachineT2",
           "MicrochipMachine_MicrochipProdFinalStage@MicrochipMachine",
-          "Balancer_Product_Microchips"
+          "Balancer_Product_Microchips",
+          "Microchips@MicrochipLine",
+          "Microchips@MicrochipLineT2"
         ]
       },
       "machines": {
@@ -7265,7 +7291,9 @@
           "BalancerFlat"
         ],
         "output": [
-          "BalancerFlat"
+          "BalancerFlat",
+          "MicrochipLine",
+          "MicrochipLineT2"
         ]
       }
     },
@@ -14841,6 +14869,80 @@
       "storage_capacity": 0,
       "unity_cost": 0,
       "research_speed": 0
+    },
+    "MicrochipLine": {
+      "id": "MicrochipLine",
+      "name": "Microchip line",
+      "category_id": "General",
+      "workers": 48,
+      "recipes": [
+        "Microchips@MicrochipLine"
+      ],
+      "buildCosts": [
+        {
+          "id": "Product_ConstructionParts4",
+          "quantity": 720
+        }
+      ],
+      "isFarm": false,
+      "isBalancer": false,
+      "electricity_consumed": 2400,
+      "electricity_generated": 0,
+      "computing_consumed": 48,
+      "computing_generated": 0,
+      "workers_generated": 0,
+      "storage_capacity": 0,
+      "unity_cost": 0,
+      "research_speed": 0,
+      "footprint": [
+        7,
+        48
+      ],
+      "maintenance_cost": {
+        "id": "Product_Virtual_MaintenanceT2",
+        "quantity": 72
+      },
+      "composedOf": {
+        "machine": "MicrochipMachine",
+        "count": 12
+      }
+    },
+    "MicrochipLineT2": {
+      "id": "MicrochipLineT2",
+      "name": "Microchip line II",
+      "category_id": "General",
+      "workers": 72,
+      "recipes": [
+        "Microchips@MicrochipLineT2"
+      ],
+      "buildCosts": [
+        {
+          "id": "Product_ConstructionParts4",
+          "quantity": 2160
+        }
+      ],
+      "isFarm": false,
+      "isBalancer": false,
+      "electricity_consumed": 6000,
+      "electricity_generated": 0,
+      "computing_consumed": 144,
+      "computing_generated": 0,
+      "workers_generated": 0,
+      "storage_capacity": 0,
+      "unity_cost": 0,
+      "research_speed": 0,
+      "footprint": [
+        7,
+        48
+      ],
+      "maintenance_cost": {
+        "id": "Product_Virtual_MaintenanceT3",
+        "quantity": 96
+      },
+      "composedOf": {
+        "machine": "MicrochipMachineT2",
+        "count": 12
+      }
     }
   },
   "recipes": {
@@ -21482,6 +21584,124 @@
         {
           "id": "Product_Lens",
           "quantity": 2
+        }
+      ],
+      "isMaintenance": false,
+      "isMaintenanceProducer": false,
+      "isFarm": false,
+      "usesSolarPower": false,
+      "isRainWaterHarvester": false,
+      "powerMult": 1
+    },
+    "Microchips@MicrochipLine": {
+      "id": "Microchips@MicrochipLine",
+      "machine": "MicrochipLine",
+      "combines": [
+        "MicrochipMachine_MicrochipProdStage1A@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdStage2A@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdStage3A@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdStage1B@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdStage2B@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdStage3B@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdStage1C@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdStage2C@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdStage3C@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdStage1D@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdStage2D@MicrochipMachine",
+        "MicrochipMachine_MicrochipProdFinalStage@MicrochipMachine"
+      ],
+      "origDuration": 30,
+      "type": "recipe",
+      "duration": 60,
+      "inputs": [
+        {
+          "id": "Product_SiliconWafer",
+          "quantity": 6
+        },
+        {
+          "id": "Product_Acid",
+          "quantity": 8
+        },
+        {
+          "id": "Product_Water",
+          "quantity": 8
+        },
+        {
+          "id": "Product_Copper",
+          "quantity": 8
+        },
+        {
+          "id": "Product_Plastic",
+          "quantity": 8
+        },
+        {
+          "id": "Product_Gold",
+          "quantity": 8
+        }
+      ],
+      "outputs": [
+        {
+          "id": "Product_Microchips",
+          "quantity": 12
+        }
+      ],
+      "isMaintenance": false,
+      "isMaintenanceProducer": false,
+      "isFarm": false,
+      "usesSolarPower": false,
+      "isRainWaterHarvester": false,
+      "powerMult": 1
+    },
+    "Microchips@MicrochipLineT2": {
+      "id": "Microchips@MicrochipLineT2",
+      "machine": "MicrochipLineT2",
+      "combines": [
+        "MicrochipMachineT2_MicrochipProdStage1A@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdStage2A@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdStage3A@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdStage1B@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdStage2B@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdStage3B@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdStage1C@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdStage2C@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdStage3C@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdStage1D@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdStage2D@MicrochipMachineT2",
+        "MicrochipMachineT2_MicrochipProdFinalStage@MicrochipMachineT2"
+      ],
+      "origDuration": 20,
+      "type": "recipe",
+      "duration": 60,
+      "inputs": [
+        {
+          "id": "Product_SiliconWafer",
+          "quantity": 18
+        },
+        {
+          "id": "Product_Acid",
+          "quantity": 24
+        },
+        {
+          "id": "Product_Water",
+          "quantity": 24
+        },
+        {
+          "id": "Product_Copper",
+          "quantity": 24
+        },
+        {
+          "id": "Product_Plastic",
+          "quantity": 24
+        },
+        {
+          "id": "Product_Gold",
+          "quantity": 18
+        }
+      ],
+      "outputs": [
+        {
+          "id": "Product_Microchips",
+          "quantity": 36
         }
       ],
       "isMaintenance": false,

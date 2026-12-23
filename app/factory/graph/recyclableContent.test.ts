@@ -100,6 +100,18 @@ describe("traceRecyclableContent", () => {
     expect(warnings).toEqual([]);
   });
 
+  test("ignores a recipe that stands for a chain of others", () => {
+    const chain = [
+      recipe("Stage1", [["Steel", 1]], [["Half", 1]]),
+      recipe("Stage2", [["Half", 1], ["Iron", 1]], [["Chip", 1]]),
+    ];
+    // Different totals, so it would show up as a choice if it were traced
+    const line = { ...recipe("Line", [["Steel", 5]], [["Chip", 1]]), combines: chain.map(r => r.id) };
+    const result = trace(["Chip"], [line, ...chain]);
+    expect(result.content.get(id("Chip"))).toEqual({ iron: 3 });
+    expect(result.choices.size).toBe(0);
+  });
+
   test("skips a recipe that loops back to the product being traced", () => {
     const { content } = trace(["Catalyst"], [
       recipe("Make", [["Iron", 1]], [["Catalyst", 1]]),

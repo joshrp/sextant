@@ -300,6 +300,45 @@ describe("Check refomatted data", () => {
     }
   });
 
+  test.each([
+    {
+      line: "MicrochipLine", real: "MicrochipMachine",
+      inputs: { SiliconWafer: 6, Acid: 8, Water: 8, Copper: 8, Plastic: 8, Gold: 8 }, microchips: 12,
+    },
+    {
+      line: "MicrochipLineT2", real: "MicrochipMachineT2",
+      inputs: { SiliconWafer: 18, Acid: 24, Water: 24, Copper: 24, Plastic: 24, Gold: 18 }, microchips: 36,
+    },
+  ])("$line adds up its 12 stages", ({ line, real, inputs, microchips }) => {
+    const recipe = allData.recipes.get(`Microchips@${line}` as RecipeId)!;
+    expect(Object.fromEntries(recipe.inputs.map(i => [i.id.replace("Product_", ""), i.quantity]))).toEqual(inputs);
+    expect(recipe.outputs).toEqual([{ id: "Product_Microchips", quantity: microchips }]);
+    expect(recipe.combines).toHaveLength(12);
+    expect(new Set(recipe.combines)).toEqual(new Set(allData.machines.get(real)!.recipes));
+    // The tiers use different amounts of gold, so one can't be swapped for the other
+    expect(recipe.tiersLink).toBeUndefined();
+
+    const lineMachine = allData.machines.get(line)!;
+    const realMachine = allData.machines.get(real)!;
+    expect(lineMachine.composedOf).toEqual({ machine: real, count: 12 });
+    expect(lineMachine.category_id).toBe(realMachine.category_id);
+    for (const cost of ["workers", "electricity_consumed", "computing_consumed"] as const) {
+      expect(realMachine[cost]).toBeGreaterThan(0);
+      expect(lineMachine[cost], cost).toBe(realMachine[cost] * 12);
+    }
+    expect(lineMachine.maintenance_cost).toEqual({ ...realMachine.maintenance_cost, quantity: realMachine.maintenance_cost!.quantity * 12 });
+    expect(lineMachine.buildCosts).toEqual(realMachine.buildCosts.map(c => ({ ...c, quantity: c.quantity * 12 })));
+    const area = ([width, height]: [number, number]) => width * height;
+    expect(area(lineMachine.footprint!)).toBe(area(realMachine.footprint!) * 12);
+  });
+
+  test("Microchip lines aren't another way of making microchips for recycling", () => {
+    const microchips = allData.products.get("Product_Microchips" as ProductId)!;
+    expect(microchips.recyclingOptions).toBeUndefined();
+    const optionRecipes = [...allData.products.values()].flatMap(p => p.recyclingOptions ?? []).flatMap(o => o.recipes);
+    expect(optionRecipes.filter(id => allData.recipes.get(id)!.combines)).toEqual([]);
+  });
+
 });
 
 describe("Check parsed data", () => {

@@ -168,6 +168,7 @@ export async function getDataFromRaw(rawPath = "./data/raw"): Promise<Serialized
   addLaunchRecipes(machineData.products, machineData.machines, machineData.recipes);
   addCrewLaunchRecipes(machineData.products, machineData.machines, machineData.recipes);
   addSpaceStationRecipe(machineData.products, machineData.machines, machineData.recipes);
+  addMicrochipLineRecipes(machineData.products, machineData.machines, machineData.recipes);
   addRecyclingOutputs(machineData.products, machineData.recipes, rawProducts);
 
   // Precompute tier ladders (tierUp / tierDown) once all recipes exist, so the
@@ -1086,6 +1087,128 @@ function addThermalStorageRecipes(
   }
 
   console.log(`Added ${thermalStorageMachine.recipes.length} thermal storage recipes.`);
+}
+
+const microchipLines = [
+  { id: "MicrochipLine", name: "Microchip line", stageMachine: "MicrochipMachine" },
+  { id: "MicrochipLineT2", name: "Microchip line II", stageMachine: "MicrochipMachineT2" },
+];
+const MICROCHIP_STAGES = 12;
+
+/**
+ * Add a recipe per microchip machine tier that takes silicon wafers all the way to microchips, so it
+ * doesn't need a node per stage. Each runs on a made up machine that costs the same as one real machine
+ * per stage.
+ *
+ * That only adds up because every stage of a tier handles the same number of wafers a minute, so they
+ * all run at the same count. This fails if the game changes that.
+ */
+function addMicrochipLineRecipes(
+  productsById: Map<ProductId, ProductSerialized>,
+  machineData: Map<MachineId, MachineSerialized>,
+  recipeData: Map<RecipeId, RecipeSerialized>,
+) {
+  const waferId = "Product_SiliconWafer" as ProductId;
+  const microchipsId = "Product_Microchips" as ProductId;
+  const lines: RecipeSerialized[] = [];
+
+  for (const { id, name, stageMachine } of microchipLines) {
+    const real = machineData.get(stageMachine);
+    assert(real, `Machine ${stageMachine} not found for ${name}.`);
+    const machineRecipes = real.recipes.map(r => recipeData.get(r)!);
+
+    // Follow the wafer from stage to stage, adding up everything else that goes in
+    const stages: RecipeSerialized[] = [];
+    const inputs = new Map<ProductId, Big>();
+    let current: RecipeProductSerialized | undefined;
+    while (current?.id !== microchipsId) {
+      const wafer: ProductId = current?.id ?? waferId;
+      const next: RecipeSerialized[] = machineRecipes.filter(r => r.inputs.some(i => i.id === wafer));
+      assert(next.length === 1, `${name}: expected one ${stageMachine} recipe using ${wafer}, found ${next.length}.`);
+      const stage = next[0];
+      assert(!stages.includes(stage), `${name}: ${stage.id} loops back on itself.`);
+      assert(stage.outputs.length === 1, `${name}: ${stage.id} should only make one product.`);
+      // Quantities are all per 60s, whatever the stage's own duration in the game
+      assert(stage.duration === 60, `${name}: ${stage.id} isn't per 60s.`);
+      for (const input of stage.inputs) {
+        if (input.id === current?.id) {
+          assert(input.quantity === current.quantity, `${name}: ${stage.id} uses ${input.quantity} ${input.id} but ${current.quantity} are made.`);
+          continue;
+        }
+        inputs.set(input.id, (inputs.get(input.id) ?? Big(0)).plus(input.quantity));
+      }
+      stages.push(stage);
+      current = stage.outputs[0];
+    }
+    assert(stages.length === MICROCHIP_STAGES, `${name}: expected ${MICROCHIP_STAGES} stages, found ${stages.length}.`);
+    const { origDuration, powerMult } = stages[0];
+    assert(stages.every(s => s.origDuration === origDuration && s.powerMult === powerMult), `${name}: stages have different durations or power use.`);
+
+    const count = stages.length;
+    const times = (quantity: number) => Big(quantity).times(count).toNumber();
+    const timesQuantity = <T extends { quantity: number }>(cost: T): T => ({ ...cost, quantity: times(cost.quantity) });
+    assert(real.footprint, `${stageMachine} has no footprint.`);
+
+    const recipeId = `Microchips@${id}` as RecipeId;
+    machineData.set(id, {
+      ...real,
+      id,
+      name,
+      composedOf: { machine: real.id, count },
+      recipes: [recipeId],
+      workers: times(real.workers),
+      workers_generated: times(real.workers_generated),
+      electricity_consumed: times(real.electricity_consumed),
+      electricity_generated: times(real.electricity_generated),
+      computing_consumed: times(real.computing_consumed),
+      computing_generated: times(real.computing_generated),
+      storage_capacity: times(real.storage_capacity),
+      unity_cost: times(real.unity_cost),
+      research_speed: times(real.research_speed),
+      buildCosts: real.buildCosts.map(timesQuantity),
+      footprint: [real.footprint[0], times(real.footprint[1])],
+      ...(real.maintenance_cost ? { maintenance_cost: timesQuantity(real.maintenance_cost) } : {}),
+      ...(real.maintenance_generated ? { maintenance_generated: timesQuantity(real.maintenance_generated) } : {}),
+    });
+
+    // No tiersLink: the tiers use different amounts of gold
+    lines.push({
+      id: recipeId,
+      machine: id,
+      combines: stages.map(s => s.id),
+      origDuration,
+      type: "recipe",
+      duration: 60,
+      inputs: [...inputs].map(([productId, quantity]) => ({ id: productId, quantity: quantity.toNumber() })),
+      outputs: [{ ...current }],
+      isMaintenance: false,
+      isMaintenanceProducer: false,
+      isFarm: false,
+      usesSolarPower: false,
+      isRainWaterHarvester: false,
+      powerMult,
+    });
+  }
+
+  for (const line of lines) {
+    for (const [side, items] of [["input", line.inputs], ["output", line.outputs]] as const) {
+      for (const item of items) {
+        const product = productsById.get(item.id)!;
+        product.recipes[side].push(line.id);
+        product.machines[side].push(line.machine);
+      }
+    }
+  }
+
+  // The recipe picker lists recipes in this order, so put the lines ahead of the single stages
+  const stageIds = new Set(lines.flatMap(l => l.combines!));
+  const entries = [...recipeData];
+  const firstStage = entries.findIndex(([id]) => stageIds.has(id));
+  recipeData.clear();
+  for (const [id, recipe] of [...entries.slice(0, firstStage), ...lines.map(l => [l.id, l] as const), ...entries.slice(firstStage)])
+    recipeData.set(id, recipe);
+
+  console.log(`Added ${lines.length} microchip line recipes.`);
 }
 
 // ---------------------------------------------------------------------------

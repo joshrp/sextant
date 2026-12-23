@@ -48,7 +48,7 @@ export type TraceResult = {
 };
 
 /** The recipe fields the trace needs, so it runs on the app's game data and on `formatData`'s. */
-type TraceRecipe = Pick<RecipeSerialized, "id" | "type" | "tiersLink" | "inputs" | "outputs">;
+type TraceRecipe = Pick<RecipeSerialized, "id" | "type" | "tiersLink" | "combines" | "inputs" | "outputs">;
 
 type Content = Partial<Record<RecyclablesMaterial, Big>>;
 
@@ -66,10 +66,11 @@ const formatContent = (c: Content) =>
 
 /**
  * Only standard production recipes count: not contracts, balancers, settlements or the like, which
- * don't make the product out of anything.
+ * don't make the product out of anything. Recipes that stand for a chain of others (`combines`) don't
+ * count either: the recipes in the chain already do.
  */
 const isProductionRecipe = (recipe: TraceRecipe, skipInputs: ReadonlySet<ProductId>) =>
-  recipe.type === "recipe" && !recipe.inputs.some(i => skipInputs.has(i.id));
+  recipe.type === "recipe" && !recipe.combines && !recipe.inputs.some(i => skipInputs.has(i.id));
 
 /**
  * Traces the content of each product in `products`, and of everything they're made from.

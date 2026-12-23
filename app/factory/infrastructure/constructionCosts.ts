@@ -6,6 +6,7 @@
  */
 
 import type { CustomNodeType } from '../graph/nodes';
+import { realMachine } from './machineUsage';
 import { loadData, type MachineId, type Product, type ProductId } from '../graph/loadJsonData';
 
 const { recipes } = loadData();
@@ -31,7 +32,7 @@ export type ConstructionCostSummary = {
  *
  * For each recipe node with a solution, looks up the recipe's machine buildCosts,
  * multiplies each cost entry by `Math.ceil(runCount)`, and aggregates across
- * all nodes by ProductId.
+ * all nodes by ProductId. A machine that stands for several real ones is counted as those.
  */
 export function calculateConstructionCosts(nodes: CustomNodeType[]): ConstructionCostSummary {
   const totalsByProduct = new Map<ProductId, { product: Product; quantity: number }>();
@@ -44,11 +45,11 @@ export function calculateConstructionCosts(nodes: CustomNodeType[]): Constructio
     const recipe = recipes.get(node.data.recipeId);
     if (!recipe) continue;
 
-    const machine = recipe.machine;
+    const { machine, count } = realMachine(recipe.machine);
     if (!machine.buildCosts || machine.buildCosts.length === 0) continue;
 
     const runCount = node.data.solution?.solved ? node.data.solution.runCount : 1;
-    const buildingCount = Math.ceil(runCount);
+    const buildingCount = Math.ceil(runCount) * count;
 
     // Per-machine aggregation
     const existing = machineAgg.get(machine.id);

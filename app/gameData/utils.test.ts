@@ -32,6 +32,11 @@ describe('Game Data Utils', () => {
       expect(recipeIds).toContain('WheatMilling@FoodMill' as RecipeId);
     });
 
+    test('should list the microchip lines ahead of the last stage', () => {
+      const producers = getRecipesByProduct('Product_Microchips' as ProductId, 'output').filter(r => !r.machine.isBalancer);
+      expect(producers.map(r => r.machine.name)).toEqual(['Microchip line', 'Microchip line II', 'Microchip machine II', 'Microchip machine']);
+    });
+
     test('should find all recipes related to a product (both)', () => {
       const recipes = getRecipesByProduct('Product_IronOre' as ProductId, 'both');
       

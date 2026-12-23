@@ -85,7 +85,7 @@ export function formatSignedInfra(net: number, unit: string): { text: string, co
 const base = () => import.meta.env.BASE_URL.replace(/\/$/, '');
 export const productIcon = (icon: string) => `${base()}/assets/products/${icon}`;
 
-export const machineIcon = (machine: Machine) => `${base()}/assets/buildings/${machine.id}.png`;
+export const machineIcon = (machine: Machine) => `${base()}/assets/buildings/${(machine.composedOf?.machine ?? machine).id}.png`;
 export const uiIcon = (icon: string) => `${base()}/assets/ui/${icon}.png`;
 export const uiIconSvg = (icon: string) => `${base()}/assets/ui/${icon}.svg`;
 export const productBackground = (product: Product) => {
@@ -151,6 +151,7 @@ export function getAllIcons(products: Map<string, Product>, machines: Map<string
 
   // Add machine icons
   machines.forEach(machine => {
+    if (machine.composedOf) return; // Has the same icon as the real machine
     icons.push({
       path: machineIcon(machine),
       name: machine.name,

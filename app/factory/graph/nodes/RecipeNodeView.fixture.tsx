@@ -135,6 +135,8 @@ export default {
     solution: { solved: true, runCount: 3.5 }
   }),
 
+  'Complex - Microchip line II': () => createFixture('Microchips@MicrochipLineT2', 500),
+
   // Tier switching. The first two are live — click the chevrons to swap tiers.
   // The last forces both buttons on to check the header layout (title stays
   // centered, node widens to fit).

@@ -1082,6 +1082,15 @@ describe("Importing saves with old recipe IDs", () => {
     expect(store.Graph.getState().removedRecipes).toEqual([removedRecipeSave.removedRecipe]);
   });
 
+  test("a microchip line survives an export and import", async () => {
+    const recipeId = "Microchips@MicrochipLineT2" as RecipeId;
+    const node = { ...oldSaveNodes[0].node, id: "line", data: { type: "recipe" as const, recipeId, ltr: true } };
+    const restored = imex.unminify(await imex.decompress(await imex.compress(imex.minify(factory([node]), "zone"))));
+
+    expect(restored.nodes).toMatchObject([{ id: "line", type: "recipe-node", data: { type: "recipe", recipeId, ltr: true } }]);
+    expect(restored.removedRecipes ?? []).toEqual([]);
+  });
+
   test("V1 export drops recipes removed from the game, with their edges", () => {
     const [removed, kept] = removedRecipeSave.nodes;
     const v1 = [1, "Old save",

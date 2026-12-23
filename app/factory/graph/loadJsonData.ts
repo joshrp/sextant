@@ -54,6 +54,8 @@ type MachineBase = {
 
 export type MachineSerialized = MachineBase & {
   recipes: RecipeId[];
+  /** Not a building in the game: stands for this many of a real machine. Its costs already cover all of them. */
+  composedOf?: { machine: MachineId; count: number };
   buildCosts: {
     id: ProductId;
     quantity: number;
@@ -66,6 +68,7 @@ export type MachineSerialized = MachineBase & {
 
 export type Machine = MachineBase & {
   recipes: Recipe[];
+  composedOf?: { machine: Machine; count: number };
   icon: string;
   buildCosts: {
     product: Product;
@@ -177,6 +180,9 @@ export type RecipeBase = {
    *  higher-throughput recipe, `tierDown` the next slower. Absent at the ends / when untiered. */
   tierUp?: RecipeId;
   tierDown?: RecipeId;
+  /** The recipes this one stands for, run one after another. It's a shorthand for them, not another way
+   *  of making the product. */
+  combines?: RecipeId[];
   duration: number;
   origDuration: number;
   powerMult: number;
@@ -255,6 +261,7 @@ export function parseData(unparsedData = gameData) {
       const machine = unparsedData.machines[machineId];
       const newMachine: Machine = {
         ...machine,
+        composedOf: undefined, // linked below, once every machine exists
         icon: machine.id,
         recipes: [],
         buildCosts: machine.buildCosts.map(cost => {
@@ -293,6 +300,14 @@ export function parseData(unparsedData = gameData) {
         } : undefined,
       }
       newData.machines.set(machineId, newMachine);
+    }
+
+    for (const machine of newData.machines.values()) {
+      const composedOf = unparsedData.machines[machine.id].composedOf;
+      if (!composedOf) continue;
+      const realMachine = newData.machines.get(composedOf.machine);
+      if (!realMachine) throw new Error(`Machine ${composedOf.machine} not found for machine ${machine.id}`);
+      machine.composedOf = { machine: realMachine, count: composedOf.count };
     }
 
     for (const key in unparsedData.recipes) {

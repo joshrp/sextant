@@ -2,13 +2,12 @@ import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { useMemo, type HTMLAttributes } from 'react';
 import { useShallow } from 'zustand/shallow';
 import useFactory, { useFactoryStore } from '~/context/FactoryContext';
-import { loadData, type MachineId } from '~/factory/graph/loadJsonData';
-import type { CustomNodeType } from '~/factory/graph/nodes';
-import { calculateInfrastructureNet, type InfrastructureType } from '~/factory/infrastructure/calculations';
-import type { Solution } from '~/factory/solver/types';
+import { loadData } from '~/factory/graph/loadJsonData';
+import type { InfrastructureType } from '~/factory/infrastructure/calculations';
+import { calculateMachineUsage } from '~/factory/infrastructure/machineUsage';
 import { formatNumber, formatSignedInfra, machineIcon as getMachineIcon } from '~/uiUtils';
 
-const { recipes, machines } = loadData();
+const { machines } = loadData();
 
 export interface InfrastructurePopoverProps {
   /** The infrastructure type to show usage for */
@@ -26,72 +25,6 @@ export interface InfrastructurePopoverProps {
   producerText?: string;
 }
 
-interface MachineUsage {
-  machineId: MachineId;
-  machineName: string;
-  consumed: number;
-  generated: number;
-  net: number;
-  count: number;
-  subText: string;
-}
-
-/**
- * Calculate infrastructure usage per machine from the factory graph
- * Returns both consumers and producers separately
- */
-function calculateMachineUsage(
-  nodes: CustomNodeType[],
-  solution: Solution | undefined,
-  type: InfrastructureType
-): { consumers: MachineUsage[], producers: MachineUsage[] } {
-  const usageByMachine = new Map<MachineId, MachineUsage>();
-
-  nodes.forEach((node: CustomNodeType) => {
-    if (node.type !== 'recipe-node') return;
-
-    const recipe = node.data.type !== 'settlement' && recipes.get(node.data?.recipeId);
-    if (!recipe) return;
-
-    const runCount = node.data.solution?.solved ? node.data.solution.runCount : 1;
-    const options = node.data.type === 'space-station' ? node.data.options : undefined;
-    const netInfra = calculateInfrastructureNet(recipe, runCount, type, options);
-
-    if (netInfra.consumed === 0 && netInfra.generated === 0) return;
-
-    let subText = '';
-    if (type === 'footprint' && recipe.machine.footprint) {
-      subText = `(${recipe.machine.footprint[0]}x${recipe.machine.footprint[1]})`;
-    }
-
-    const existing = usageByMachine.get(recipe.machine.id);
-    if (existing) {
-      existing.consumed += netInfra.consumed;
-      existing.generated += netInfra.generated;
-      existing.net += netInfra.net;
-      existing.count += Math.ceil(runCount);
-    } else {
-      usageByMachine.set(recipe.machine.id, {
-        machineId: recipe.machine.id,
-        machineName: recipe.machine.name,
-        consumed: netInfra.consumed,
-        generated: netInfra.generated,
-        net: netInfra.net,
-        count: Math.ceil(runCount),
-        subText: subText,
-      });
-    }
-  });
-
-  const allUsages = Array.from(usageByMachine.values());
-
-  // Split into consumers and producers
-  const consumers = allUsages.filter(u => u.consumed > 0).sort((a, b) => b.consumed - a.consumed);
-  const producers = allUsages.filter(u => u.generated > 0).sort((a, b) => b.generated - a.generated);
-
-  return { consumers, producers };
-}
-
 export default function InfrastructurePopover({
   type,
   icon,
@@ -106,7 +39,7 @@ export default function InfrastructurePopover({
   const solutionStatus = useFactoryStore(useShallow(state => state.solutionStatus));
 
   const { consumers, producers } = useMemo(() => {
-    return calculateMachineUsage(nodes, solution, type);
+    return calculateMachineUsage(nodes, type);
   }, [nodes, solution, type]);
 
   const isSolved = solutionStatus === 'Solved' || solutionStatus === 'Partial';
