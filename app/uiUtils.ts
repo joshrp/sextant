@@ -42,7 +42,12 @@ export function formatNumber(value: number, unit: string = '', maximumFractionDi
   if (Math.abs(adjustedValue) <= 0.001) return adjustedValue.toExponential(2) + unitstr;
   if (value < 1) maximumFractionDigits = Math.max(maximumFractionDigits, 2);
 
-  return adjustedValue.toLocaleString(LANG, { maximumFractionDigits }) + " " + unitstr;
+  // Solver run counts only carry ~6 significant digits, so drop the noise beyond that. Otherwise two ends
+  // of the same edge can round differently (0.22500018 and 0.22499999999999998). Larger numbers are left
+  // alone, as 6 digits would lose part of what's displayed.
+  const cleanValue = Math.abs(adjustedValue) < 10000 ? Number(adjustedValue.toPrecision(6)) : adjustedValue;
+
+  return cleanValue.toLocaleString(LANG, { maximumFractionDigits }) + " " + unitstr;
 }
 
 /**
