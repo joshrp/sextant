@@ -1,5 +1,21 @@
 # CHANGELOG
 
+1.1.0
+- feat: Game data updated to 0.8.9 (Update 4.3). Your factories are updated the first time you open them
+- feat: A copy of each factory from before the update is kept. Find it in the archive in the zone sidebar, under "Before game update", to restore, download or delete it
+- feat: Rockets now use the game's real build times, 240s for Rocket T1 and 360s for Rocket T2 instead of our assumed 60s. Factories may need more rocket assembly depots
+- feat: Scrap from recycling now follows the game's rules, so your scrap and recyclables amounts may change
+- feat: Each zone can set its Recycling Recipe Mix in Edicts & Research, for products that recycle differently depending on how they're made, like mechanical parts and microchips
+- feat: Waste sorting plants can be added to factories, to work out how many you need
+- feat: The enriched uranium recipe that used plutonium is gone from the game, so it's removed from saved factories. A message tells you when this happens
+- feat: Each browser tab remembers its own zone, factory and sidebar width, so two tabs no longer change each other's
+- fix: A factory that can't be loaded now shows as "Blocked" with the reason, and its save is left alone instead of being overwritten
+- fix: Deleting a zone then making a new one with the same name no longer stops the new zone from saving
+- fix: Archiving a factory no longer replaces an older archive with the same name
+- fix: A new factory with the same name as a deleted one no longer shows the deleted one
+- fix: Importing several factories carries on if one fails, and tells you which
+- fix: Status no longer gets stuck on "Solving..." when there's nothing to solve
+
 1.0.8
 - feat: Add factory re-ordering
 
