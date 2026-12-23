@@ -1,5 +1,19 @@
 import { describe, expect, test } from "vitest";
-import { formatNumber } from "./uiUtils";
+import { loadData } from "./factory/graph/loadJsonData";
+import { formatNumber, getAllIcons, machineIcon } from "./uiUtils";
+
+const { products, machines } = loadData();
+
+describe("machine icons", () => {
+  test("a microchip line shows the real machine's icon", () => {
+    expect(machineIcon(machines.get("MicrochipLineT2")!)).toMatch(/\/assets\/buildings\/MicrochipMachineT2\.png$/);
+  });
+
+  test("the icon chooser lists each machine icon once", () => {
+    const paths = getAllIcons(products, machines).filter(i => i.category === "machine").map(i => i.path);
+    expect(paths.filter(p => p.endsWith("/MicrochipMachineT2.png"))).toHaveLength(1);
+  });
+});
 
 describe("formatNumber", () => {
   test("rounds both ends of an edge the same way despite solver and float noise", () => {

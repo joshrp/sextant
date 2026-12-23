@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_ZONE_MODIFIERS } from '~/context/zoneModifiers';
 import type { InfrastructureType } from '~/factory/infrastructure/calculations';
-import { calculateConstructionCosts } from '~/factory/infrastructure/constructionCosts';
+import { calculateConstructionCosts, type ConstructionCostEntry, type ConstructionCostSummary } from '~/factory/infrastructure/constructionCosts';
 import { calculateMachineUsage } from '~/factory/infrastructure/machineUsage';
 import type { CustomEdgeType } from '../graph/edges';
 import { loadData, type ProductId, type RecipeId } from '../graph/loadJsonData';
@@ -35,13 +35,22 @@ async function solveChain(chain: RecipeId[], goalQty: number, method: GraphScori
   return {
     solution,
     runCounts: solvedNodes.map(n => counts.get(n.id)!),
-    costs: calculateConstructionCosts(solvedNodes),
+    costs: costsById(calculateConstructionCosts(solvedNodes)),
     usage: infraTypes.map(type => calculateMachineUsage(solvedNodes, type)),
   };
 }
 
 const amounts = (products: Solution["products"]["inputs"]) =>
   Object.fromEntries(products.map(p => [p.productId, p.amount]));
+
+// By id: products link to every recipe and machine, which is too much for a failed test to print
+const costsById = ({ totals, machines }: ConstructionCostSummary) => {
+  const byId = (costs: ConstructionCostEntry[]) => costs.map(c => [c.product.id, c.quantity]);
+  return {
+    totals: byId(totals),
+    machines: machines.map(m => ({ machineId: m.machineId, machineName: m.machineName, buildingCount: m.buildingCount, costs: byId(m.costs) })),
+  };
+};
 
 const expectClose = (actual: Record<string, number>, expected: Record<string, number>) => {
   expect(Object.keys(actual).sort()).toEqual(Object.keys(expected).sort());
@@ -86,7 +95,7 @@ describe.each([
       id: `node${i}`, type: "recipe-node", position: { x: 0, y: 0 },
       data: { type: "recipe", recipeId, solution: { solved: true, runCount: 1 } },
     }));
-    expect(calculateConstructionCosts(nodes).machines).toMatchObject([{ machineId: machine, buildingCount: 13 }]);
+    expect(costsById(calculateConstructionCosts(nodes)).machines).toMatchObject([{ machineId: machine, buildingCount: 13 }]);
     expect(calculateMachineUsage(nodes, "footprint").consumers).toMatchObject([
       { machineId: machine, count: 13, consumed: 13 * 28, subText: "(7x4)" },
     ]);

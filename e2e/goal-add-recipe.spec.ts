@@ -42,4 +42,13 @@ test.describe('Add producer/consumer on goal creation', () => {
     await expect(page.locator('tr.recipe-row')).toHaveCount(3, { timeout: 15000 });
     await expect(page.locator('.react-flow__node')).toHaveCount(0);
   });
+
+  test('microchip lines are marked as aggregated, with the real machines they stand for', async ({ page }) => {
+    await addGoalWithRecipe(page, 'Microchips', 10);
+
+    const lines = page.locator('tr.recipe-row').filter({ hasText: '(Aggregated)' });
+    await expect(lines).toHaveCount(2);
+    await expect(lines.nth(0)).toContainText('12 x Microchip machine');
+    await expect(lines.nth(1)).toContainText('12 x Microchip machine II');
+  });
 });

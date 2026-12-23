@@ -7,7 +7,7 @@
 - feat: Scrap from recycling now follows the game's rules, so your scrap and recyclables amounts may change
 - feat: Each zone can set its Recycling Recipe Mix in Edicts & Research, for products that recycle differently depending on how they're made, like mechanical parts and microchips
 - feat: Waste sorting plants can be added to factories, to work out how many you need
-- feat: Microchips can be added as a single Microchip line, instead of a separate machine for each of the 12 stages
+- feat: Microchips can be added as one Microchip line that covers all 12 stages, instead of a node for each. It still counts as 12 machines
 - feat: The enriched uranium recipe that used plutonium is gone from the game, so it's removed from saved factories. A message tells you when this happens
 - feat: Each browser tab remembers its own zone, factory and sidebar width, so two tabs no longer change each other's
 - fix: A factory that can't be loaded now shows as "Blocked" with the reason, and its save is left alone instead of being overwritten

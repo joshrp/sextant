@@ -52,6 +52,13 @@ describe('RecipeNodeView Component', () => {
       expect(screen.getByText(/Power generator/i)).toBeInTheDocument();
     });
 
+    it('describes the real machines a microchip line stands for', () => {
+      const props = getRecipeProps('Microchips@MicrochipLineT2' as RecipeId, { solution: { runCount: 1.4, solved: true } });
+      const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);
+
+      expect(container.innerHTML).toContain('Tile Footprint (12 machines, 7 x 4 each) x 2');
+    });
+
     it('renders run count', () => {
       const props = getRecipeProps('PowerGeneratorT2@PowerGeneratorT2' as RecipeId, { solution: { runCount: 5.5, solved: true } });
       const { container } = renderWithReactFlow(<RecipeNodeView {...props} />);

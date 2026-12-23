@@ -291,6 +291,12 @@ function RecipeRow({ recipe, maxInputCells, maxOutputCells, selectRecipe, groupC
           <img src={machineIcon(recipe.machine)} alt={recipe.machine.name}
             className="justify-self-center-safe max-w-15" />
           {recipe.machine.name}
+          {recipe.machine.composedOf && (
+            <div className="text-xs text-gray-400" title="Not a single machine in the game: this adds up all of these machines">
+              <span className="italic">(Aggregated)</span><br />
+              {recipe.machine.composedOf.count} x {recipe.machine.composedOf.machine.name}
+            </div>
+          )}
         </div>
         <div className="flex-1 h-full mr-2 my-auto group-data-[isParent=false]/row:hidden ">
           {recipe.tiersLink && (
