@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import type { MinifiedStateV6 } from '../../app/factory/importexport/importexport';
 
 /**
  * A V2 export from before the 0.8.8 data update, with the old recipe IDs (e.g. UraniumCrushingT2).
@@ -130,4 +131,12 @@ export async function exportZones(page: Page, zoneNames: string[]): Promise<stri
 /** What the app's compressBulk wrote: base64 of gzipped JSON. */
 export function decodeExport(exportString: string): { factories: unknown[][]; zones?: Record<string, { modifiers?: Record<string, number> }> } {
   return JSON.parse(gunzipSync(Buffer.from(exportString, 'base64')).toString('utf8'));
+}
+
+/**
+ * The reverse of decodeExport, for writing out factories to import. The app's own minify can't be used
+ * here: it loads the recipe migrations with Vite's import.meta.glob, which Playwright doesn't have.
+ */
+export function encodeExport(factories: MinifiedStateV6[]): string {
+  return gzipSync(JSON.stringify({ factories })).toString('base64');
 }
