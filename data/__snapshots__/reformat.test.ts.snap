@@ -1,0 +1,76 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Check parsed data > Traced recycling content per product 1`] = `
+{
+  "Product_ConsumerElectronics": {
+    "aluminium": 0.5,
+    "copper": 1.7222222222,
+    "glass": 0.1666666667,
+    "gold": 0.1666666667,
+  },
+  "Product_Electronics": {
+    "copper": 1,
+  },
+  "Product_Electronics2": {
+    "copper": 2.25,
+    "glass": 0.25,
+  },
+  "Product_Electronics3": {
+    "copper": 5.1666666667,
+    "glass": 0.5,
+    "gold": 0.5,
+  },
+  "Product_HouseholdAppliances": {
+    "copper": 1.4166666667,
+    "glass": 0.0833333333,
+    "iron": 0.6666666667,
+  },
+  "Product_HouseholdGoods": {
+    "glass": 0.5,
+    "iron": 0.5,
+  },
+  "Product_LabEquipment": {
+    "copper": 0.3333333333,
+    "iron": 0.6666666667,
+  },
+  "Product_LabEquipment2": {
+    "copper": 0.3333333333,
+    "glass": 0.3333333333,
+    "iron": 0.6666666667,
+  },
+  "Product_LabEquipment3": {
+    "copper": 0.7083333333,
+    "glass": 0.375,
+    "iron": 0.6666666667,
+  },
+  "Product_LabEquipment4": {
+    "copper": 1.3541666667,
+    "glass": 0.4375,
+    "gold": 0.0625,
+    "iron": 0.6666666667,
+  },
+  "Product_LuxuryGoods": {
+    "gold": 0.25,
+  },
+  "Product_MechanicalParts": {
+    "iron": 1,
+  },
+  "Product_MedicalSupplies": {
+    "iron": 1,
+  },
+  "Product_MedicalSupplies2": {
+    "iron": 1,
+  },
+  "Product_MedicalSupplies3": {
+    "glass": 0.125,
+    "iron": 1.125,
+  },
+  "Product_RetiredWaste": {
+    "iron": 0.5,
+  },
+  "Product_SolarCell": {
+    "glass": 0.5,
+    "iron": 0.25,
+  },
+}
+`;

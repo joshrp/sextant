@@ -336,7 +336,7 @@
         },
         {
           "productId": "Product_Recyclables",
-          "amount": 15.99
+          "amount": 7.58
         },
         {
           "productId": "Product_IronScrap",
@@ -344,7 +344,7 @@
         },
         {
           "productId": "Product_BrokenGlass",
-          "amount": 1.42
+          "amount": 0.71
         },
         {
           "productId": "Product_CopperScrap",
@@ -352,7 +352,7 @@
         },
         {
           "productId": "Product_GoldScrap",
-          "amount": 1.02
+          "amount": 0.9
         },
         {
           "productId": "Product_AluminumScrap",
@@ -404,11 +404,11 @@
       "c5": 0,
       "o_Product_Waste": 29.3,
       "o_Product_Biomass": 4.32,
-      "o_Product_Recyclables": 15.99,
+      "o_Product_Recyclables": 7.58,
       "o_Product_IronScrap": 2.8,
-      "o_Product_BrokenGlass": 1.42,
+      "o_Product_BrokenGlass": 0.71,
       "o_Product_CopperScrap": 9.67,
-      "o_Product_GoldScrap": 1.02,
+      "o_Product_GoldScrap": 0.9,
       "o_Product_AluminumScrap": 1.08,
       "c6": 0,
       "i_Product_FertilizerOrganic": -9.50502,

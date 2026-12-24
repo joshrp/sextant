@@ -7,6 +7,8 @@ import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react
 import useFactory from "~/context/FactoryContext";
 import usePlanner, { usePlannerStore } from "~/context/PlannerContext";
 import { default as useProductionMatrix } from "~/context/ZoneContext";
+import { getLastSettingsTab, setLastSettingsTab } from "~/context/viewState";
+import { changedModifiers } from "~/context/zoneModifiers";
 // import { loadData } from "~/factory/graph/loadJsonData";
 import { isRecipeNode } from "~/factory/graph/nodes";
 import { getRecipeInputs, getRecipeOutputs } from "~/gameData/utils";
@@ -31,8 +33,8 @@ export default function FactorySettings() {
   const navigate = useNavigate();
   const tabParam = useStableParam("tab", "");
 
-  const plannerStore = usePlanner().store;
-  const lastTab = plannerStore.getState().lastSettingsTab;
+  // Per-tab: the settings tab you last used in this tab, not across all of them
+  const lastTab = getLastSettingsTab();
 
   const zoneStore = useProductionMatrix().store;
   const factoryStore = useFactory().store;
@@ -51,7 +53,7 @@ export default function FactorySettings() {
       navigate(`../settings/${tabId}`, { replace: true });
     }
     else if (lastTab !== tabId) {
-      plannerStore.setState((state) => ({ ...state, lastSettingsTab: tabId }), false, "Set lastSettingsTab");
+      setLastSettingsTab(tabId);
     }
   }, [tabParam, lastTab]);
 
@@ -76,9 +78,7 @@ export default function FactorySettings() {
   return (
     <SelectorDialog isOpen={true} setIsOpen={() => {
       const currentModifiers = zoneStore.getState().modifiers;
-      const changed = Object.keys(currentModifiers).some(
-        k => currentModifiers[k as keyof typeof currentModifiers] !== initialModifiers.current[k as keyof typeof initialModifiers.current]
-      );
+      const changed = changedModifiers(currentModifiers, initialModifiers.current).length > 0;
       if (changed) factoryStore.getState().graphUpdateAction();
       navigate('../');
     }} title="Settings"

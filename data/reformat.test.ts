@@ -1,6 +1,5 @@
 import { parseData, ProductId, type GameData, type RecipeId } from "~/factory/graph/loadJsonData";
 import { getDataFromRaw, writeRawData } from "./reformat";
-import { recyclablesSourceMaterialSplit } from "~/factory/graph/recyclables";
 
 import { beforeAll, describe, expect, test } from 'vitest';
 
@@ -80,6 +79,10 @@ describe("Check refomatted data", () => {
         expect(up!.tiersLink).toBe(recipe.tiersLink);
         expect(up!.type).toBe(recipe.type);
         expect(outputMagnitude(up!)).toBeGreaterThanOrEqual(outputMagnitude(recipe));
+        // Switching a node between tiers keeps its connections, so they must have the same products
+        const productIds = (items: { id: string }[]) => items.map(i => i.id).sort();
+        expect(productIds(up!.inputs), `${recipe.id} and ${recipe.tierUp} inputs`).toEqual(productIds(recipe.inputs));
+        expect(productIds(up!.outputs), `${recipe.id} and ${recipe.tierUp} outputs`).toEqual(productIds(recipe.outputs));
       }
       if (recipe.tierDown) {
         const down = recipes.get(recipe.tierDown);
@@ -90,11 +93,11 @@ describe("Check refomatted data", () => {
     expect(linkedCount).toBeGreaterThan(0);
 
     // Known two-rung ladder: TurbineHighPress (slow) → TurbineHighPressT2 (fast).
-    const slow = recipes.get("TurbineHighPress" as RecipeId);
-    const fast = recipes.get("TurbineHighPressT2" as RecipeId);
-    expect(slow?.tierUp).toBe("TurbineHighPressT2");
+    const slow = recipes.get("TurbineHighPress@TurbineHighPress" as RecipeId);
+    const fast = recipes.get("TurbineHighPressT2@TurbineHighPressT2" as RecipeId);
+    expect(slow?.tierUp).toBe("TurbineHighPressT2@TurbineHighPressT2");
     expect(slow?.tierDown).toBeUndefined();
-    expect(fast?.tierDown).toBe("TurbineHighPress");
+    expect(fast?.tierDown).toBe("TurbineHighPress@TurbineHighPress");
     expect(fast?.tierUp).toBeUndefined();
   });
 
@@ -129,7 +132,7 @@ describe("Check refomatted data", () => {
   test("All recipe inputs and outputs should have valid number quantities", async () => {
     const { recipes } = allData;
     for (const recipe of recipes.values()) {
-      const isBreeder0x = recipe.id === "FastBreederReactorEnrichment1" as RecipeId;
+      const isBreeder0x = recipe.id === "FastBreederReactorEnrichment1@FastBreederReactor" as RecipeId;
       const isHousing = recipe.id.startsWith("Housing");
       if (recipe.type === "space-station") continue; // Top-level inputs/outputs are stub handles; real values live in levelRegimes
       for (const input of recipe.inputs) {
@@ -171,6 +174,18 @@ describe("Check refomatted data", () => {
     expect(advanced.base.workers).toBeDefined();
     expect(advanced.delta.workers).toBeDefined();
     expect(station!.defaultLevel).toBe(3);
+  });
+
+  test("Waste sorting plant recipes only take recyclables in", () => {
+    const { recipes } = allData;
+    const sorting = recipes.get("WasteSortingPlant@WasteSortingPlant" as RecipeId);
+    const pressed = recipes.get("WasteSortingPlant1@WasteSortingPlant" as RecipeId);
+    // Per minute: 48 and 16 every 20 s
+    expect(sorting?.inputs).toEqual([{ id: "Product_Recyclables", quantity: 144 }]);
+    expect(pressed?.inputs).toEqual([{ id: "Product_RecyclablesPressed", quantity: 48 }]);
+    // The scrap is on the recipes that made the recyclables, not here
+    expect(sorting?.outputs).toEqual([]);
+    expect(pressed?.outputs).toEqual([]);
   });
 
   test("SpaceCrew ground product is not minted", async () => {
@@ -289,6 +304,45 @@ describe("Check refomatted data", () => {
     }
   });
 
+  test.each([
+    {
+      line: "MicrochipLine", real: "MicrochipMachine",
+      inputs: { SiliconWafer: 6, Acid: 8, Water: 8, Copper: 8, Plastic: 8, Gold: 8 }, microchips: 12,
+    },
+    {
+      line: "MicrochipLineT2", real: "MicrochipMachineT2",
+      inputs: { SiliconWafer: 18, Acid: 24, Water: 24, Copper: 24, Plastic: 24, Gold: 18 }, microchips: 36,
+    },
+  ])("$line adds up its 12 stages", ({ line, real, inputs, microchips }) => {
+    const recipe = allData.recipes.get(`Microchips@${line}` as RecipeId)!;
+    expect(Object.fromEntries(recipe.inputs.map(i => [i.id.replace("Product_", ""), i.quantity]))).toEqual(inputs);
+    expect(recipe.outputs).toEqual([{ id: "Product_Microchips", quantity: microchips }]);
+    expect(recipe.combines).toHaveLength(12);
+    expect(new Set(recipe.combines)).toEqual(new Set(allData.machines.get(real)!.recipes));
+    // The tiers use different amounts of gold, so one can't be swapped for the other
+    expect(recipe.tiersLink).toBeUndefined();
+
+    const lineMachine = allData.machines.get(line)!;
+    const realMachine = allData.machines.get(real)!;
+    expect(lineMachine.composedOf).toEqual({ machine: real, count: 12 });
+    expect(lineMachine.category_id).toBe(realMachine.category_id);
+    for (const cost of ["workers", "electricity_consumed", "computing_consumed"] as const) {
+      expect(realMachine[cost]).toBeGreaterThan(0);
+      expect(lineMachine[cost], cost).toBe(realMachine[cost] * 12);
+    }
+    expect(lineMachine.maintenance_cost).toEqual({ ...realMachine.maintenance_cost, quantity: realMachine.maintenance_cost!.quantity * 12 });
+    expect(lineMachine.buildCosts).toEqual(realMachine.buildCosts.map(c => ({ ...c, quantity: c.quantity * 12 })));
+    const area = ([width, height]: [number, number]) => width * height;
+    expect(area(lineMachine.footprint!)).toBe(area(realMachine.footprint!) * 12);
+  });
+
+  test("Microchip lines aren't another way of making microchips for recycling", () => {
+    const microchips = allData.products.get("Product_Microchips" as ProductId)!;
+    expect(microchips.recyclingOptions).toBeUndefined();
+    const optionRecipes = [...allData.products.values()].flatMap(p => p.recyclingOptions ?? []).flatMap(o => o.recipes);
+    expect(optionRecipes.filter(id => allData.recipes.get(id)!.combines)).toEqual([]);
+  });
+
 });
 
 describe("Check parsed data", () => {
@@ -392,7 +446,7 @@ describe("Check parsed data", () => {
     const recyclables = [];
     recipes.forEach((recipe) => {
       if (recipe.outputs.find(o => o.product.id === "Product_Recyclables" as ProductId && o.optional)) {
-        console.log(`Recyclables found in recipe ${recipe.id} (${recipe.name})`);
+        console.log(`Recyclables found in recipe ${recipe.id}`);
         recyclables.push(recipe);
       }
     });
@@ -410,14 +464,14 @@ describe("Check parsed data", () => {
       if (!recyclablesOut || recyclablesOut.quantity === 0) return;
 
       // Only expect breakdown outputs if at least one input has a known material split
-      const inputsWithBreakdown = recipe.inputs.filter(i => recyclablesSourceMaterialSplit[i.product.id]);
+      const inputsWithBreakdown = recipe.inputs.filter(i => i.product.recyclableContent);
       if (inputsWithBreakdown.length === 0) return;
 
       // Every such recipe must have at least one scrap output
       const breakdownOutputs = recipe.outputs.filter(o => o.product.isScrap && scrapProductIds.has(o.product.id));
       expect(
         breakdownOutputs.length,
-        `Recipe ${recipe.id} (${recipe.name}) has inputs with known breakdown but no material breakdown outputs`
+        `Recipe ${recipe.id} has inputs with known breakdown but no material breakdown outputs`
       ).toBeGreaterThan(0);
 
       // All breakdown outputs should have isScrap on their product and be known scrap products with positive quantities
@@ -430,6 +484,15 @@ describe("Check parsed data", () => {
         expect(output.quantity, `Breakdown output ${output.product.id} in ${recipe.id} should have positive quantity`).toBeGreaterThan(0);
       }
     });
+  });
+
+  test("Traced recycling content per product", () => {
+    // Worked out from the recipes, per unit at 100% efficiency. A change here is a game rebalance or a
+    // tracing change, so check it against the game before updating the snapshot.
+    const content = Object.fromEntries([...loadedData.products.values()]
+      .filter(p => p.recyclableContent)
+      .map(p => [p.id, p.recyclableContent]));
+    expect(content).toMatchSnapshot();
   });
 
   test("Settlement recipes should have material breakdown outputs for recyclables", () => {
@@ -445,13 +508,13 @@ describe("Check parsed data", () => {
       if (!recyclablesOut) return;
 
       // Settlements should have scrap breakdown outputs if any input has a known material split
-      const inputsWithBreakdown = recipe.inputs.filter(i => recyclablesSourceMaterialSplit[i.product.id]);
+      const inputsWithBreakdown = recipe.inputs.filter(i => i.product.recyclableContent);
       if (inputsWithBreakdown.length === 0) return;
 
       const breakdownOutputs = recipe.outputs.filter(o => o.product.isScrap && scrapProductIds.has(o.product.id));
       expect(
         breakdownOutputs.length,
-        `Settlement recipe ${recipe.id} (${recipe.name}) should have material breakdown outputs`
+        `Settlement recipe ${recipe.id} should have material breakdown outputs`
       ).toBeGreaterThan(0);
 
       for (const output of breakdownOutputs) {

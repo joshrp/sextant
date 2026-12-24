@@ -7,6 +7,7 @@ import type { CustomNodeType } from '../graph/nodeTypes';
 import { type Constraint, type FactoryGoal, type GraphModel, type GraphScoringMethod, type ManifoldOptions, type NodeConnections, type Solution } from "./types";
 import { buildNodeConnections, filterAndSortSolutions, findOptionalTerms, getEquality, getInfrastructureWeight, infraMatcher, inputMatcher, makeVertexId, outputMatcher, parseHighsSolution, shouldSkipConstraint } from "./solverUtils";
 import { solveWithHighs } from "./solverClient";
+import { recyclablesProductId } from "../graph/recyclables";
 import { RecipeNodeCalculator, SettlementCalculator, SpaceStationCalculator, ThermalStorageCalculator } from "../graph/nodes/recipeNodeLogic";
 import type { ZoneModifiers } from "~/context/zoneModifiers";
 
@@ -105,15 +106,18 @@ export function buildLpp(graph: GraphModel, goals: FactoryGoal[], freeConstraint
 
     // Find any optional terms, they need appropriate sinks
     const optionals = findOptionalTerms(con.terms);
+    // Recyclables connected onward, e.g. to waste sorting, all go that way: the scrap they sort into
+    // is already counted on the recipe that made them, whether they're sorted here or not
+    const recyclablesSorted = con.productId === recyclablesProductId && con.terms.some(t => t.isInput);
+    const optionalOutput = optionals.output && !recyclablesSorted;
 
     // If there's optional inputs and outputs, it can be free
-    if (optionals.input && optionals.output)
+    if (optionals.input && optionalOutput)
       con.unconnected = true;
 
-    con.terms.filter(t => t.optional);
     if (con.unconnected || freeConstraints.has(con.id))
       boundsList.push(`${con.id} free`);
-    else if (optionals.output)
+    else if (optionalOutput)
       boundsList.push(`0 <= ${con.id} <= inf`);
     else if (optionals.input)
       boundsList.push(`-inf <= ${con.id} <= 0`);

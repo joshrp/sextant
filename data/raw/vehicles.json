@@ -1,4 +1,4 @@
-{"game_version":"0.8.0.0","vehicles":[{
+{"game_version":"0.8.9.0","vehicles":[{
 "name":"Truck","costs":[{
 "product":"Vehicle Parts II","quantity":30
 }
@@ -63,10 +63,10 @@
 }
 ,{
 "name":"Haul truck (dump)","costs":[{
-"product":"Rubber","quantity":90
+"product":"Vehicle Parts III","quantity":110
 }
 ,{
-"product":"Vehicle Parts III","quantity":110
+"product":"Rubber","quantity":90
 }
 ,{
 "product":"Hydrogen","quantity":45
@@ -75,10 +75,10 @@
 }
 ,{
 "name":"Haul truck (tank)","costs":[{
-"product":"Rubber","quantity":90
+"product":"Vehicle Parts III","quantity":110
 }
 ,{
-"product":"Vehicle Parts III","quantity":110
+"product":"Rubber","quantity":90
 }
 ,{
 "product":"Hydrogen","quantity":45
@@ -126,10 +126,10 @@
 }
 ,{
 "name":"Mega excavator","costs":[{
-"product":"Steel","quantity":90
+"product":"Vehicle Parts III","quantity":220
 }
 ,{
-"product":"Vehicle Parts III","quantity":220
+"product":"Steel","quantity":90
 }
 ,{
 "product":"Hydrogen","quantity":88
@@ -189,10 +189,13 @@
 }
 ,{
 "name":"Amphibious excavator","costs":[{
+"product":"Vehicle Parts II","quantity":60
+}
+,{
 "product":"Steel","quantity":30
 }
 ,{
-"product":"Vehicle Parts II","quantity":220
+"product":"Electronics","quantity":40
 }
 ,{
 "product":"Hydrogen","quantity":56

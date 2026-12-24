@@ -223,7 +223,8 @@ export async function solutionUpdateAction<T extends SolutionUpdateStateInputs>(
   solver: typeof solve;
   autoSolve?: boolean;
 }): Promise<SolutionUpdateStateOutputs> {
-  if (!state.graph) return {};
+  // Nothing to solve, so don't leave it saying "Solving..."
+  if (!state.graph) return { solutionStatus: undefined };
 
   // Validate goals against the graph before solving
   const goalErrors = validateGoals(state.graph, state.goals);
@@ -243,8 +244,10 @@ export async function solutionUpdateAction<T extends SolutionUpdateStateInputs>(
     return { solutionStatus: result };
   }
 
+  // Partial while any manifold is freed: ones the solver frees now, or ones already freed, by an
+  // earlier solve or by the user
   let status: GraphSolutionState["solutionStatus"] = "Solved";
-  if (result.manifolds && result.manifolds.length > 0)
+  if ((result.manifolds && result.manifolds.length > 0) || manifoldOptions.some(m => m.free))
     status = "Partial";
 
   resp.solution = result.solution;

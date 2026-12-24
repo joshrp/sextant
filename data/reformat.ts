@@ -3,10 +3,13 @@ import Big from "big.js";
 import * as ColorThief from "colorthief";
 import assert from "node:assert";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Machine, MachineId, MachineSerialized, Product, ProductId, ProductSerialized, Recipe, RecipeId, RecipeSerialized, RecipeProductSerialized } from "../app/factory/graph/loadJsonData";
-import { recyclablesMaterialToProductName, recyclablesProductId, recyclablesSourceMaterialSplit, type RecyclablesMaterial, type RecyclablesMaterialSplit } from "../app/factory/graph/recyclables";
+import { assertGameId, buildRecipeMigration, isAlreadyLatest, migrationLogEntry, missingIds, newGameMigrations, nextMigrationGroup, readGameData, readMigrationGroups, usedGameMigrations, type GameRecipeMigrations } from "./recipeMigrations";
+import { recyclablesForScrap, recyclablesMaterialToProductName, recyclablesProductId, scrapFromInputs, type RecyclableContent, type RecyclablesMaterial } from "../app/factory/graph/recyclables";
+import { DEFAULT_ZONE_MODIFIERS } from "../app/context/zoneModifiers";
+import { isRecyclingRecipe, recyclingSources, traceOptionsFor, traceRecyclableContent } from "../app/factory/graph/recyclableContent";
 
 // ---------------------------------------------------------------------------
 // Recipe classification constants (mirrors recipeClassifier.ts logic)
@@ -15,6 +18,19 @@ const MAINTENANCE_PRODUCT_IDS = new Set<string>([
   'Product_Virtual_MaintenanceT1',
   'Product_Virtual_MaintenanceT2',
   'Product_Virtual_MaintenanceT3',
+]);
+
+/**
+ * Products left out of the data. Nothing can make or use them, so without this they'd only show up
+ * in the product picker with a balancer recipe. If a recipe ever uses one, formatData fails on it.
+ */
+const hiddenProducts = new Set([
+  // Space crew is modeled as station infrastructure (workers), not a ground product.
+  "Product_Virtual_SpaceCrew",
+  // Disabled in the game since 0.8.8 (`available: false`).
+  "Product_BrokenGlassPressed",
+  // Only moved and stored by mine trucks and ore sorting plants, which aren't in the export.
+  "Product_MixedMinedMaterial",
 ]);
 
 const SOLAR_PANEL_MACHINE_IDS = new Set<string>([
@@ -48,6 +64,10 @@ type RawProduct = {
   icon_path: string;
   color: string; // (0, 0, 0, 0) rgba format
   unit: string; // "{0} kW" | "{0} TFlops" | ""
+  /** Whether it's made from what went into it, for recycling. False for fluids, virtual products, coal... */
+  tracks_source_products: boolean;
+  /** What one unit always recycles into, whatever made it, e.g. steel is 2 iron scrap. */
+  recycles_into: { product: string, product_id: string, quantity: number } | null;
 };
 
 type RawRecipe = {
@@ -130,6 +150,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 }
 export async function reformatRawData(): Promise<void> {
   const allData = await getDataFromRaw();
+  writeRecipeMigrations(allData, "./app/gameData.ts", "./app/recipeMigrations");
   writeRawData(allData, "./app/gameData.ts");
   console.log("Reformatted raw data written to ./app/gameData.ts");
 }
@@ -138,15 +159,17 @@ export async function getDataFromRaw(rawPath = "./data/raw"): Promise<Serialized
   const machinesAndBuildings = readFileSync(path.join(rawPath, "machines_and_buildings.json"), { encoding: "utf-8" });
   const products = readFileSync(path.join(rawPath, "products.json"), { encoding: "utf-8" });
   const contractsFile = readFileSync(path.join(rawPath, "contracts.json"), { encoding: "utf-8" });
-  const productData = await formatProductData(JSON.parse(products).products as RawProduct[]);
+  const rawProducts = JSON.parse(products).products as RawProduct[];
+  const productData = await formatProductData(rawProducts);
   const machineData = await initialMachineAndRecipeData(JSON.parse(machinesAndBuildings).machines_and_buildings, productData);
   const contracts = JSON.parse(contractsFile).contracts as RawContract[];
   addContractRecipes(contracts, machineData.products, machineData.machines, machineData.recipes);
   addThermalStorageRecipes(machineData.products, machineData.machines, machineData.recipes);
-  addRocketRecipes(machineData.products, machineData.machines, machineData.recipes);
   addLaunchRecipes(machineData.products, machineData.machines, machineData.recipes);
   addCrewLaunchRecipes(machineData.products, machineData.machines, machineData.recipes);
   addSpaceStationRecipe(machineData.products, machineData.machines, machineData.recipes);
+  addMicrochipLineRecipes(machineData.products, machineData.machines, machineData.recipes);
+  addRecyclingOutputs(machineData.products, machineData.recipes, rawProducts);
 
   // Precompute tier ladders (tierUp / tierDown) once all recipes exist, so the
   // app can switch a node between faster/slower machines without scanning at runtime.
@@ -157,6 +180,52 @@ export async function getDataFromRaw(rawPath = "./data/raw"): Promise<Serialized
     machines: machineData.machines,
     recipes: machineData.recipes,
   };
+}
+
+/**
+ * Works out what each product used by a recyclables recipe holds (see `recyclableContent.ts`), stores
+ * it on the product, and sets the recipe's Recyclables and scrap outputs from it. The stored recipe
+ * quantities are at the default recycling efficiency; the calculators rescale them for the zone.
+ */
+function addRecyclingOutputs(products: Map<ProductId, ProductSerialized>, recipes: Map<RecipeId, RecipeSerialized>, rawProducts: RawProduct[]): void {
+  // The game's rules for what a product holds. Products made up here, not in the game data, are all
+  // virtual, so track nothing.
+  const raw = new Map(rawProducts.map(p => [p.id as ProductId, p]));
+  for (const product of products.values()) {
+    const rawProduct = raw.get(product.id);
+    if (!rawProduct?.tracks_source_products) product.tracksSources = false;
+    if (rawProduct?.recycles_into) {
+      product.recyclesInto = { id: rawProduct.recycles_into.product_id as ProductId, quantity: rawProduct.recycles_into.quantity };
+    }
+  }
+
+  const recyclingRecipes = [...recipes.values()].filter(isRecyclingRecipe);
+  const scrapByMaterial = new Map<RecyclablesMaterial, ProductSerialized>();
+  for (const [material, name] of Object.entries(recyclablesMaterialToProductName) as [RecyclablesMaterial, string][]) {
+    const scrap = [...products.values()].find(p => p.name === name);
+    assert(scrap, `Scrap product "${name}" not found.`);
+    scrapByMaterial.set(material, scrap);
+  }
+
+  const { content, choices, warnings } = traceRecyclableContent(recyclingSources(recipes.values()), recipes.values(), traceOptionsFor(products.values()));
+  for (const warning of warnings) console.warn(`Recycling content varies by recipe: ${warning}`);
+  for (const [productId, productContent] of content) products.get(productId)!.recyclableContent = productContent;
+  for (const [productId, options] of choices) products.get(productId)!.recyclingOptions = options;
+
+  for (const recipe of recyclingRecipes) {
+    const scrap = scrapFromInputs(
+      recipe.inputs.map(i => ({ product: products.get(i.id)!, rate: Big(i.quantity) })),
+      DEFAULT_ZONE_MODIFIERS.recyclingEfficiency,
+    );
+    recipe.outputs.find(o => o.id === recyclablesProductId)!.quantity = recyclablesForScrap(scrap).toNumber();
+    for (const [material, qty] of Object.entries(scrap) as [RecyclablesMaterial, Big][]) {
+      if (qty.eq(0)) continue;
+      const scrapProduct = scrapByMaterial.get(material)!;
+      assert(!recipe.outputs.some(o => o.id === scrapProduct.id), `${recipe.id} already outputs ${scrapProduct.id}.`);
+      scrapProduct.recipes.output.push(recipe.id);
+      recipe.outputs.push({ id: scrapProduct.id, quantity: qty.toNumber() });
+    }
+  }
 }
 
 /** Total output throughput of a recipe, used to order a tier group low→high. */
@@ -172,12 +241,17 @@ function tierOutputMagnitude(recipe: RecipeSerialized): number {
  * a single throughput scale factor. Ordering a group by total output quantity is
  * therefore an exact low→high tier ordering. Groups are partitioned by `type` so a
  * settlement and a recipe that happen to dedup together are never linked as tiers.
+ *
+ * Launches set their own `tiersLink` to share a row in the recipe picker, but each uses a
+ * different rocket. They're partitioned by product too, as switching a node between them would
+ * leave its rocket connected to an input it no longer has.
  */
 function linkRecipeTiers(recipes: Map<RecipeId, RecipeSerialized>): void {
   const groups = new Map<string, RecipeSerialized[]>();
+  const productIds = (items: RecipeProductSerialized[]) => items.map(i => i.id).sort().join(",");
   for (const recipe of recipes.values()) {
     if (!recipe.tiersLink) continue;
-    const key = `${recipe.tiersLink}|${recipe.type}`;
+    const key = [recipe.tiersLink, recipe.type, productIds(recipe.inputs), productIds(recipe.outputs)].join("|");
     const group = groups.get(key);
     if (group) group.push(recipe);
     else groups.set(key, [recipe]);
@@ -194,6 +268,44 @@ function linkRecipeTiers(recipes: Map<RecipeId, RecipeSerialized>): void {
       recipe.tierUp = i < group.length - 1 ? group[i + 1].id : undefined;
     });
   }
+}
+
+/**
+ * Before `gameData.ts` is overwritten, map every recipe it has that the new data doesn't,
+ * so saved factories can be migrated on load. If anything moved, this writes the next
+ * recipe data version as `v<N>.json` and adds an entry to the folder's README.md to fill in.
+ */
+function writeRecipeMigrations(allData: SerializedData, gameDataPath: string, migrationsDir: string): void {
+  const oldData = readGameData(gameDataPath);
+  if (!oldData) return;
+  const newData = {
+    products: Object.fromEntries(allData.products),
+    machines: Object.fromEntries(allData.machines),
+    recipes: Object.fromEntries(allData.recipes),
+  };
+
+  const missing = missingIds(oldData, newData);
+  if (missing.products.length > 0 || missing.machines.length > 0)
+    console.warn(`Product or machine IDs were removed or renamed, and nothing migrates them, so saved factories using them may break.
+  Products: ${missing.products.join(", ") || "none"}
+  Machines: ${missing.machines.join(", ") || "none"}`);
+
+  const game = JSON.parse(readFileSync("./data/raw/recipe_migrations.json", { encoding: "utf-8" })) as GameRecipeMigrations;
+  const existing = readMigrationGroups(migrationsDir);
+  const { map, byProducts, unmapped } = buildRecipeMigration(oldData.recipes, newData.recipes, newGameMigrations(game, usedGameMigrations(existing)));
+  if (unmapped.length > 0)
+    console.warn(`Recipes removed with no replacement, they'll be dropped from saved factories: ${unmapped.join(", ")}`);
+
+  if (isAlreadyLatest(existing, map, unmapped)) {
+    console.log(`Recipe changes are already recipe data version ${existing.at(-1)!.version}, not adding another.`);
+    return;
+  }
+  const group = nextMigrationGroup(existing, game, map, unmapped);
+  if (!group) return;
+
+  writeFileSync(path.join(migrationsDir, `v${group.version}.json`), JSON.stringify(group, null, 2) + "\n", { encoding: "utf-8" });
+  appendFileSync(path.join(migrationsDir, "README.md"), migrationLogEntry(group, byProducts, new Date().toISOString().slice(0, 10)));
+  console.log(`Recipe data version ${group.version}: ${Object.keys(map).length} recipes remapped, ${unmapped.length} removed. Describe it in ${migrationsDir}/README.md.`);
 }
 
 export function writeRawData(allData: SerializedData, path = "./data/data.ts"): void {
@@ -255,9 +367,7 @@ export async function formatProductData(rawProducts: RawProduct[]) {
   const productData = new Map<string, ProductSerialized>();
 
   for (const rawProduct of rawProducts) {
-    // Space crew is modeled as station infrastructure (workers), not a ground product;
-    // skip the raw entry so nothing on the ground side can produce or consume it.
-    if (rawProduct.id === "Product_Virtual_SpaceCrew") continue;
+    if (hiddenProducts.has(rawProduct.id)) continue;
     assert(productData.has(rawProduct.name) === false, `Product ${rawProduct.name} already exists in product data.`);
     const iconPath = sanitizeFileName(rawProduct.icon) + ".png";
     // const imageExists = statSync(`public/assets/products/${iconPath}`, { throwIfNoEntry: false })?.isFile();
@@ -361,7 +471,7 @@ export async function formatProductData(rawProducts: RawProduct[]) {
   });
 
   // Rocket products carried by the launch pipeline.
-  // Real machine `RocketAssemblyDepot` produces these via synthetic recipes (see addRocketRecipes).
+  // Real machine `RocketAssemblyDepot` produces these; its raw outputs are renamed in initialMachineAndRecipeData.
   productData.set("Product_RocketT1", {
     id: "Product_RocketT1" as Product["id"],
     name: "Rocket T1",
@@ -626,6 +736,17 @@ export async function initialMachineAndRecipeData(rawMachinesAndBuildings: RawMa
         });
       }
     }
+    if (rawMachine.id === "RocketAssemblyDepot") {
+      // Rockets are vehicles in the game, not products, so map them onto our synthetic rocket products.
+      const rocketProducts: Record<string, string> = { "Rocket I": "Product_RocketT1", "Rocket II": "Product_RocketT2" };
+      rawMachine.recipes.forEach(r => r.outputs.forEach(o => o.name = rocketProducts[o.name] ?? o.name));
+    }
+    if (rawMachine.id === "WasteSortingPlant") {
+      // The game exports the sorted scrap as 0: it depends on what the recyclables were made from. The
+      // calculator puts that scrap on the recipe that made the recyclables, so the sorter only takes
+      // recyclables in, for sizing sorters, their workers and power.
+      rawMachine.recipes.forEach(r => r.outputs = r.outputs.filter(o => o.quantity > 0));
+    }
     if (rawMachine.id.startsWith("MaintenanceDepot") && !rawMachine.id.endsWith("T0")) {
       if (rawMachine.recipes.length > 1) {
         console.warn(`Collapsing recipes for ${rawMachine.id} to only recipes with Recycling outputs and making them optional.`);
@@ -638,20 +759,13 @@ export async function initialMachineAndRecipeData(rawMachinesAndBuildings: RawMa
 
     /** Machine Recipes */
     for (const rawRecipe of rawMachine.recipes) {
-      let newRecipeId = rawRecipe.id as Recipe["id"];
+      // The game shares one recipe ID across machine tiers, each machine carrying its
+      // own duration and quantities, so the machine is part of the ID.
+      assertGameId("recipe", rawRecipe.id);
+      assertGameId("machine", rawMachine.id);
+      const newRecipeId = `${rawRecipe.id}@${rawMachine.id}` as Recipe["id"];
       const duration = rawRecipe.duration || 60; // Default to 60 seconds if no duration is specified
-
-      if (recipeData.has(newRecipeId)) {
-        const num = newRecipeId.match(/^(.*)_(\d+)$/);
-        // if there's an int on the end of the recipe ID, increment it
-        // if not, it's _1
-        if (num) {
-          const baseId = num[1];
-          const newNum = parseInt(num[2], 10) + 1;
-          newRecipeId = `${baseId}_${newNum}` as Recipe["id"];
-        } else
-          newRecipeId = `${newRecipeId}_1` as Recipe["id"];
-      }
+      assert(!recipeData.has(newRecipeId), `Duplicate recipe ${newRecipeId}.`);
 
       const inputs: RecipeProductSerialized[] = rawRecipe.inputs.map(input => {
         const existingProduct = products.get(input.name);
@@ -674,37 +788,6 @@ export async function initialMachineAndRecipeData(rawMachinesAndBuildings: RawMa
         }
       });
 
-      // Add recyclables material breakdown outputs for any recipe that
-      // produces Recyclables. For settlements this gives the "all inputs
-      // enabled" breakdown; the SettlementCalculator overrides at runtime.
-      const hasRecyclablesOutput = outputs.some(o => o.id === recyclablesProductId);
-      if (hasRecyclablesOutput) {
-        const totalMaterialSplit: RecyclablesMaterialSplit = {};
-        for (const input of inputs) {
-          const inputSplit = recyclablesSourceMaterialSplit[input.id as ProductId];
-          if (!inputSplit) continue;
-          for (const [material, qtyPerUnit] of Object.entries(inputSplit) as [RecyclablesMaterial, Big][]) {
-            if (!qtyPerUnit) continue;
-            const scrapQty = qtyPerUnit.mul(input.quantity);
-            totalMaterialSplit[material as RecyclablesMaterial] = (totalMaterialSplit[material as RecyclablesMaterial] ?? Big(0)).plus(scrapQty);
-          }
-        }
-        for (const [material, scrapQty] of Object.entries(totalMaterialSplit) as [RecyclablesMaterial, Big][]) {
-          if (!scrapQty || scrapQty.eq(0)) continue;
-          const productName = recyclablesMaterialToProductName[material as RecyclablesMaterial];
-          const scrapProduct = products.get(productName);
-          if (!scrapProduct) {
-            console.warn(`Scrap product "${productName}" not found in product data, skipping recyclables breakdown for material "${material}"`);
-            continue;
-          }
-          scrapProduct.recipes.output.push(newRecipeId);
-          outputs.push({
-            id: scrapProduct.id,
-            quantity: scrapQty.toNumber(),
-          });
-        }
-      }
-
       let tierId = undefined as string | undefined;
       const dedupKey = makeRecipeDeduplicationKey(inputs, outputs);
 
@@ -722,7 +805,6 @@ export async function initialMachineAndRecipeData(rawMachinesAndBuildings: RawMa
         recipeType = 'settlement';
       const recipe: RecipeSerialized = {
         id: newRecipeId as Recipe["id"],
-        name: rawRecipe.name,
         tiersLink: tierId,
         machine: rawMachine.id as Machine["id"],
         origDuration: duration,
@@ -785,7 +867,6 @@ export async function initialMachineAndRecipeData(rawMachinesAndBuildings: RawMa
     // Add a Balancer machine and recipe that can pass any item through unchanged
     const BalancerRecipe: RecipeSerialized = {
       id: BalancerRecipeId,
-      name: "Balancer Passthrough",
       duration: 60,
       origDuration: 60,
       type: "balancer",
@@ -873,7 +954,6 @@ function addContractRecipes(
 
     const recipe: RecipeSerialized = {
       id: recipeId,
-      name: `${buyProduct.name} for ${payProduct.name}`,
       duration: 60,
       origDuration: 60,
       type: "contract",
@@ -907,12 +987,12 @@ function addContractRecipes(
 
 /**
  * Thermal storage steam types to generate synthetic recipes for.
- * Each entry maps a steam product to a human-readable recipe name.
+ * Each entry is a steam product that gets a thermal storage recipe.
  */
 const thermalStorageSteamTypes = [
-  { steamId: "Product_SteamLP" as ProductId, name: "Thermal storage (LP steam)" },
-  { steamId: "Product_SteamHi" as ProductId, name: "Thermal storage (HP steam)" },
-  { steamId: "Product_SteamSp" as ProductId, name: "Thermal storage (SP steam)" },
+  { steamId: "Product_SteamLP" as ProductId },
+  { steamId: "Product_SteamHi" as ProductId },
+  { steamId: "Product_SteamSp" as ProductId },
 ];
 
 /**
@@ -951,7 +1031,7 @@ function addThermalStorageRecipes(
 
   const waterProductId = "Product_Water" as ProductId;
 
-  for (const { steamId, name } of thermalStorageSteamTypes) {
+  for (const { steamId } of thermalStorageSteamTypes) {
     const steamProduct = productsById.get(steamId);
     const waterProduct = productsById.get(waterProductId);
     if (!steamProduct) {
@@ -967,7 +1047,6 @@ function addThermalStorageRecipes(
 
     const recipe: RecipeSerialized = {
       id: recipeId,
-      name: name,
       duration: 60,
       origDuration: 60,
       type: "thermal-storage",
@@ -1015,6 +1094,128 @@ function addThermalStorageRecipes(
   console.log(`Added ${thermalStorageMachine.recipes.length} thermal storage recipes.`);
 }
 
+const microchipLines = [
+  { id: "MicrochipLine", name: "Microchip line", stageMachine: "MicrochipMachine" },
+  { id: "MicrochipLineT2", name: "Microchip line II", stageMachine: "MicrochipMachineT2" },
+];
+const MICROCHIP_STAGES = 12;
+
+/**
+ * Add a recipe per microchip machine tier that takes silicon wafers all the way to microchips, so it
+ * doesn't need a node per stage. Each runs on a made up machine that costs the same as one real machine
+ * per stage.
+ *
+ * That only adds up because every stage of a tier handles the same number of wafers a minute, so they
+ * all run at the same count. This fails if the game changes that.
+ */
+function addMicrochipLineRecipes(
+  productsById: Map<ProductId, ProductSerialized>,
+  machineData: Map<MachineId, MachineSerialized>,
+  recipeData: Map<RecipeId, RecipeSerialized>,
+) {
+  const waferId = "Product_SiliconWafer" as ProductId;
+  const microchipsId = "Product_Microchips" as ProductId;
+  const lines: RecipeSerialized[] = [];
+
+  for (const { id, name, stageMachine } of microchipLines) {
+    const real = machineData.get(stageMachine);
+    assert(real, `Machine ${stageMachine} not found for ${name}.`);
+    const machineRecipes = real.recipes.map(r => recipeData.get(r)!);
+
+    // Follow the wafer from stage to stage, adding up everything else that goes in
+    const stages: RecipeSerialized[] = [];
+    const inputs = new Map<ProductId, Big>();
+    let current: RecipeProductSerialized | undefined;
+    while (current?.id !== microchipsId) {
+      const wafer: ProductId = current?.id ?? waferId;
+      const next: RecipeSerialized[] = machineRecipes.filter(r => r.inputs.some(i => i.id === wafer));
+      assert(next.length === 1, `${name}: expected one ${stageMachine} recipe using ${wafer}, found ${next.length}.`);
+      const stage = next[0];
+      assert(!stages.includes(stage), `${name}: ${stage.id} loops back on itself.`);
+      assert(stage.outputs.length === 1, `${name}: ${stage.id} should only make one product.`);
+      // Quantities are all per 60s, whatever the stage's own duration in the game
+      assert(stage.duration === 60, `${name}: ${stage.id} isn't per 60s.`);
+      for (const input of stage.inputs) {
+        if (input.id === current?.id) {
+          assert(input.quantity === current.quantity, `${name}: ${stage.id} uses ${input.quantity} ${input.id} but ${current.quantity} are made.`);
+          continue;
+        }
+        inputs.set(input.id, (inputs.get(input.id) ?? Big(0)).plus(input.quantity));
+      }
+      stages.push(stage);
+      current = stage.outputs[0];
+    }
+    assert(stages.length === MICROCHIP_STAGES, `${name}: expected ${MICROCHIP_STAGES} stages, found ${stages.length}.`);
+    const { origDuration, powerMult } = stages[0];
+    assert(stages.every(s => s.origDuration === origDuration && s.powerMult === powerMult), `${name}: stages have different durations or power use.`);
+
+    const count = stages.length;
+    const times = (quantity: number) => Big(quantity).times(count).toNumber();
+    const timesQuantity = <T extends { quantity: number }>(cost: T): T => ({ ...cost, quantity: times(cost.quantity) });
+    assert(real.footprint, `${stageMachine} has no footprint.`);
+
+    const recipeId = `Microchips@${id}` as RecipeId;
+    machineData.set(id, {
+      ...real,
+      id,
+      name,
+      composedOf: { machine: real.id, count },
+      recipes: [recipeId],
+      workers: times(real.workers),
+      workers_generated: times(real.workers_generated),
+      electricity_consumed: times(real.electricity_consumed),
+      electricity_generated: times(real.electricity_generated),
+      computing_consumed: times(real.computing_consumed),
+      computing_generated: times(real.computing_generated),
+      storage_capacity: times(real.storage_capacity),
+      unity_cost: times(real.unity_cost),
+      research_speed: times(real.research_speed),
+      buildCosts: real.buildCosts.map(timesQuantity),
+      footprint: [real.footprint[0], times(real.footprint[1])],
+      ...(real.maintenance_cost ? { maintenance_cost: timesQuantity(real.maintenance_cost) } : {}),
+      ...(real.maintenance_generated ? { maintenance_generated: timesQuantity(real.maintenance_generated) } : {}),
+    });
+
+    // No tiersLink: the tiers use different amounts of gold
+    lines.push({
+      id: recipeId,
+      machine: id,
+      combines: stages.map(s => s.id),
+      origDuration,
+      type: "recipe",
+      duration: 60,
+      inputs: [...inputs].map(([productId, quantity]) => ({ id: productId, quantity: quantity.toNumber() })),
+      outputs: [{ ...current }],
+      isMaintenance: false,
+      isMaintenanceProducer: false,
+      isFarm: false,
+      usesSolarPower: false,
+      isRainWaterHarvester: false,
+      powerMult,
+    });
+  }
+
+  for (const line of lines) {
+    for (const [side, items] of [["input", line.inputs], ["output", line.outputs]] as const) {
+      for (const item of items) {
+        const product = productsById.get(item.id)!;
+        product.recipes[side].push(line.id);
+        product.machines[side].push(line.machine);
+      }
+    }
+  }
+
+  // The recipe picker lists recipes in this order, so put the lines ahead of the single stages
+  const stageIds = new Set(lines.flatMap(l => l.combines!));
+  const entries = [...recipeData];
+  const firstStage = entries.findIndex(([id]) => stageIds.has(id));
+  recipeData.clear();
+  for (const [id, recipe] of [...entries.slice(0, firstStage), ...lines.map(l => [l.id, l] as const), ...entries.slice(firstStage)])
+    recipeData.set(id, recipe);
+
+  console.log(`Added ${lines.length} microchip line recipes.`);
+}
+
 // ---------------------------------------------------------------------------
 // Space research synthesis
 // ---------------------------------------------------------------------------
@@ -1033,18 +1234,6 @@ const SPACE_PLACEHOLDERS = {
   hydrogen_T1: 140, hydrogen_T2: 320,
   oxygen_T1: 40, oxygen_T2: 90,
   water_T1: 160, water_T2: 160,
-  // Rocket assembly recipe inputs (per RocketT1/RocketT2 produced)
-  rocketT1_inputs: [
-    { id: "Product_CompositePanel", quantity: 300 },
-    { id: "Product_Steel", quantity: 80 },
-    { id: "Product_Electronics2", quantity: 24 },
-  ],
-  rocketT2_inputs: [
-    { id: "Product_CompositePanel", quantity: 480 },
-    { id: "Product_TitaniumAlloy", quantity: 120 },
-    { id: "Product_Steel", quantity: 80 },
-    { id: "Product_Electronics3", quantity: 16 },
-  ],
   // Space station regimes — single SpaceStation recipe with per-level base + delta.
   // L1 uses Parts1 (basic), L3+ uses Parts2 (advanced). Each regime has its own base
   // (consumption at minLevel) and delta (per +1 level above minLevel).
@@ -1080,85 +1269,6 @@ const SPACE_PLACEHOLDERS = {
   station_advanced_base_workers: 4,
   station_advanced_delta_workers: 2,
 } as const;
-
-/**
- * Synthesize rocket-assembly recipes on the existing real `RocketAssemblyDepot` machine.
- * Pattern: similar to `ResearchLab1_Research` but applied after machine load via mutation.
- * The real machine ships in raw data with `recipes: []`; we populate it here.
- */
-function addRocketRecipes(
-  productsById: Map<ProductId, ProductSerialized>,
-  machineData: Map<MachineId, MachineSerialized>,
-  recipeData: Map<RecipeId, RecipeSerialized>,
-) {
-  const rocketFactoryId = "RocketAssemblyDepot" as MachineId;
-  const machine = machineData.get(rocketFactoryId);
-  if (!machine) {
-    console.warn(`addRocketRecipes: machine ${rocketFactoryId} not found, skipping.`);
-    return;
-  }
-
-  type RocketTier = {
-    rocketId: string;
-    recipeId: string;
-    name: string;
-    inputs: readonly { id: string; quantity: number }[];
-  };
-
-  const tiers: RocketTier[] = [
-    { rocketId: "Product_RocketT1", recipeId: "RocketAssemblyT1", name: "Rocket T1 assembly", inputs: SPACE_PLACEHOLDERS.rocketT1_inputs },
-    { rocketId: "Product_RocketT2", recipeId: "RocketAssemblyT2", name: "Rocket T2 assembly", inputs: SPACE_PLACEHOLDERS.rocketT2_inputs },
-  ];
-
-  for (const tier of tiers) {
-    const rocketProduct = productsById.get(tier.rocketId as ProductId);
-    if (!rocketProduct) {
-      console.warn(`addRocketRecipes: rocket product ${tier.rocketId} not found, skipping.`);
-      continue;
-    }
-
-    const inputs: RecipeProductSerialized[] = tier.inputs.map(input => {
-      const product = productsById.get(input.id as ProductId);
-      assert(product, `addRocketRecipes: input product ${input.id} not found`);
-      return { id: product!.id, quantity: input.quantity };
-    });
-
-    const recipeId = tier.recipeId as RecipeId;
-    const recipe: RecipeSerialized = {
-      id: recipeId,
-      name: tier.name,
-      // No tiersLink: RocketAssemblyT1/T2 have genuinely different input materials
-      // (T2 adds TitaniumAlloy and uses Electronics3 instead of Electronics2), so
-      // grouping them would violate the "linked recipes share input products" invariant.
-      duration: 60,
-      origDuration: 60,
-      type: "recipe",
-      machine: rocketFactoryId,
-      inputs,
-      outputs: [{ id: rocketProduct.id, quantity: 1 }],
-      isMaintenance: false,
-      isMaintenanceProducer: false,
-      isFarm: false,
-      usesSolarPower: false,
-      powerMult: 1,
-      isRainWaterHarvester: false,
-    };
-
-    recipeData.set(recipeId, recipe);
-    machine.recipes.push(recipeId);
-
-    // Register on products
-    for (const input of inputs) {
-      const p = productsById.get(input.id)!;
-      p.recipes.input.push(recipeId);
-      if (!p.machines.input.includes(rocketFactoryId)) p.machines.input.push(rocketFactoryId);
-    }
-    rocketProduct.recipes.output.push(recipeId);
-    if (!rocketProduct.machines.output.includes(rocketFactoryId)) rocketProduct.machines.output.push(rocketFactoryId);
-  }
-
-  console.log(`Added ${tiers.length} rocket assembly recipes to ${rocketFactoryId}.`);
-}
 
 /**
  * Synthesize launch recipes on the existing real `RocketLaunchPad` machine.
@@ -1231,7 +1341,6 @@ function addLaunchRecipes(
 
       const recipe: RecipeSerialized = {
         id: recipeId,
-        name: `Launch ${launchable.name} (${tier.tier})`,
         tiersLink: `Launch_${stem}`,
         duration: 60,
         origDuration: 60,
@@ -1371,7 +1480,6 @@ function addSpaceStationRecipe(
 
   const recipe: RecipeSerialized = {
     id: recipeId,
-    name: "Space Station",
     duration: 60,
     origDuration: 60,
     type: "space-station",
@@ -1469,7 +1577,6 @@ function addCrewLaunchRecipes(
 
     const recipe: RecipeSerialized = {
       id: recipeId,
-      name: `Launch Space crew (${tier.tier})`,
       tiersLink: "Launch_Crew",
       duration: 60,
       origDuration: 60,

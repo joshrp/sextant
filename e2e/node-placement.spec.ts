@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { addGoal, addProducerFromGoal } from './helpers/goals';
+import { openMyFactory } from './helpers/navigation';
 
 /**
  * E2E tests for smart node placement from the sidebar.
@@ -237,7 +238,7 @@ async function zoomOut(page: Page, scrolls = 5) {
 test.describe('Smart Node Placement from Sidebar', () => {
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('./zones/main/my-factory', { waitUntil: 'domcontentloaded' });
+    await openMyFactory(page);
   });
 
   test('multiple nodes added sequentially from sidebar do not overlap', async ({ page }) => {

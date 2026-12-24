@@ -1,5 +1,5 @@
-{"game_version":"0.8.0.0","storages":[{
-"id":"StorageUnitT4","name":"Unit storage IV","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"CountableProductProto","storage_capacity":6000,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+{"game_version":"0.8.9.0","storages":[{
+"id":"StorageUnitT4","name":"Unit storage IV","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"CountableProductProto","storage_capacity":6000,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageUnitT4.png","build_costs":[{
 "product":"Construction Parts III","quantity":120
 }
 ],"recipes":[{
@@ -134,6 +134,15 @@
 }
 ],"outputs":[{
 "name":"Gold scrap pressed","quantity":6000
+}
+]
+}
+,{
+"id":"Broken glass pressed Storage","name":"Broken glass pressed Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Broken glass pressed","quantity":6000
+}
+],"outputs":[{
+"name":"Broken glass pressed","quantity":6000
 }
 ]
 }
@@ -714,6 +723,42 @@
 ]
 }
 ,{
+"id":"Diamond Storage","name":"Diamond Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Diamond","quantity":6000
+}
+],"outputs":[{
+"name":"Diamond","quantity":6000
+}
+]
+}
+,{
+"id":"Diamond paste Storage","name":"Diamond paste Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Diamond paste","quantity":6000
+}
+],"outputs":[{
+"name":"Diamond paste","quantity":6000
+}
+]
+}
+,{
+"id":"Sapphire wafer Storage","name":"Sapphire wafer Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Sapphire wafer","quantity":6000
+}
+],"outputs":[{
+"name":"Sapphire wafer","quantity":6000
+}
+]
+}
+,{
+"id":"Lens Storage","name":"Lens Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Lens","quantity":6000
+}
+],"outputs":[{
+"name":"Lens","quantity":6000
+}
+]
+}
+,{
 "id":"Microchips Storage","name":"Microchips Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Microchips","quantity":6000
 }
@@ -822,42 +867,6 @@
 ]
 }
 ,{
-"id":"Diamond Storage","name":"Diamond Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Diamond","quantity":6000
-}
-],"outputs":[{
-"name":"Diamond","quantity":6000
-}
-]
-}
-,{
-"id":"Diamond paste Storage","name":"Diamond paste Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Diamond paste","quantity":6000
-}
-],"outputs":[{
-"name":"Diamond paste","quantity":6000
-}
-]
-}
-,{
-"id":"Sapphire wafer Storage","name":"Sapphire wafer Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Sapphire wafer","quantity":6000
-}
-],"outputs":[{
-"name":"Sapphire wafer","quantity":6000
-}
-]
-}
-,{
-"id":"Lens Storage","name":"Lens Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Lens","quantity":6000
-}
-],"outputs":[{
-"name":"Lens","quantity":6000
-}
-]
-}
-,{
 "id":"Solar cell Storage","name":"Solar cell Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Solar cell","quantity":6000
 }
@@ -885,20 +894,20 @@
 ]
 }
 ,{
-"id":"Composite core basic Storage","name":"Composite core basic Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Composite core basic","quantity":6000
-}
-],"outputs":[{
-"name":"Composite core basic","quantity":6000
-}
-]
-}
-,{
 "id":"Composite core Storage","name":"Composite core Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Composite core","quantity":6000
 }
 ],"outputs":[{
 "name":"Composite core","quantity":6000
+}
+]
+}
+,{
+"id":"Composite core basic Storage","name":"Composite core basic Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Composite core basic","quantity":6000
+}
+],"outputs":[{
+"name":"Composite core basic","quantity":6000
 }
 ]
 }
@@ -986,7 +995,7 @@
 ],"footprint":[10,10]
 }
 ,{
-"id":"StorageUnitT3","name":"Unit storage III","category":"Storage","next_tier":"StorageUnitT4","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"CountableProductProto","storage_capacity":3000,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageUnitT3","name":"Unit storage III","category":"Storage","next_tier":"StorageUnitT4","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"CountableProductProto","storage_capacity":3000,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageUnitT3.png","build_costs":[{
 "product":"Construction Parts III","quantity":60
 }
 ],"recipes":[{
@@ -1121,6 +1130,15 @@
 }
 ],"outputs":[{
 "name":"Gold scrap pressed","quantity":3000
+}
+]
+}
+,{
+"id":"Broken glass pressed Storage","name":"Broken glass pressed Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Broken glass pressed","quantity":3000
+}
+],"outputs":[{
+"name":"Broken glass pressed","quantity":3000
 }
 ]
 }
@@ -1701,6 +1719,42 @@
 ]
 }
 ,{
+"id":"Diamond Storage","name":"Diamond Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Diamond","quantity":3000
+}
+],"outputs":[{
+"name":"Diamond","quantity":3000
+}
+]
+}
+,{
+"id":"Diamond paste Storage","name":"Diamond paste Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Diamond paste","quantity":3000
+}
+],"outputs":[{
+"name":"Diamond paste","quantity":3000
+}
+]
+}
+,{
+"id":"Sapphire wafer Storage","name":"Sapphire wafer Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Sapphire wafer","quantity":3000
+}
+],"outputs":[{
+"name":"Sapphire wafer","quantity":3000
+}
+]
+}
+,{
+"id":"Lens Storage","name":"Lens Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Lens","quantity":3000
+}
+],"outputs":[{
+"name":"Lens","quantity":3000
+}
+]
+}
+,{
 "id":"Microchips Storage","name":"Microchips Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Microchips","quantity":3000
 }
@@ -1809,42 +1863,6 @@
 ]
 }
 ,{
-"id":"Diamond Storage","name":"Diamond Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Diamond","quantity":3000
-}
-],"outputs":[{
-"name":"Diamond","quantity":3000
-}
-]
-}
-,{
-"id":"Diamond paste Storage","name":"Diamond paste Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Diamond paste","quantity":3000
-}
-],"outputs":[{
-"name":"Diamond paste","quantity":3000
-}
-]
-}
-,{
-"id":"Sapphire wafer Storage","name":"Sapphire wafer Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Sapphire wafer","quantity":3000
-}
-],"outputs":[{
-"name":"Sapphire wafer","quantity":3000
-}
-]
-}
-,{
-"id":"Lens Storage","name":"Lens Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Lens","quantity":3000
-}
-],"outputs":[{
-"name":"Lens","quantity":3000
-}
-]
-}
-,{
 "id":"Solar cell Storage","name":"Solar cell Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Solar cell","quantity":3000
 }
@@ -1872,20 +1890,20 @@
 ]
 }
 ,{
-"id":"Composite core basic Storage","name":"Composite core basic Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Composite core basic","quantity":3000
-}
-],"outputs":[{
-"name":"Composite core basic","quantity":3000
-}
-]
-}
-,{
 "id":"Composite core Storage","name":"Composite core Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Composite core","quantity":3000
 }
 ],"outputs":[{
 "name":"Composite core","quantity":3000
+}
+]
+}
+,{
+"id":"Composite core basic Storage","name":"Composite core basic Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Composite core basic","quantity":3000
+}
+],"outputs":[{
+"name":"Composite core basic","quantity":3000
 }
 ]
 }
@@ -1973,7 +1991,7 @@
 ],"footprint":[10,10]
 }
 ,{
-"id":"StorageUnitT2","name":"Unit storage II","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"CountableProductProto","storage_capacity":500,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageUnitT2","name":"Unit storage II","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"CountableProductProto","storage_capacity":500,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageUnitT2.png","build_costs":[{
 "product":"Construction Parts II","quantity":30
 }
 ],"recipes":[{
@@ -2108,6 +2126,15 @@
 }
 ],"outputs":[{
 "name":"Gold scrap pressed","quantity":500
+}
+]
+}
+,{
+"id":"Broken glass pressed Storage","name":"Broken glass pressed Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Broken glass pressed","quantity":500
+}
+],"outputs":[{
+"name":"Broken glass pressed","quantity":500
 }
 ]
 }
@@ -2688,6 +2715,42 @@
 ]
 }
 ,{
+"id":"Diamond Storage","name":"Diamond Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Diamond","quantity":500
+}
+],"outputs":[{
+"name":"Diamond","quantity":500
+}
+]
+}
+,{
+"id":"Diamond paste Storage","name":"Diamond paste Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Diamond paste","quantity":500
+}
+],"outputs":[{
+"name":"Diamond paste","quantity":500
+}
+]
+}
+,{
+"id":"Sapphire wafer Storage","name":"Sapphire wafer Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Sapphire wafer","quantity":500
+}
+],"outputs":[{
+"name":"Sapphire wafer","quantity":500
+}
+]
+}
+,{
+"id":"Lens Storage","name":"Lens Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Lens","quantity":500
+}
+],"outputs":[{
+"name":"Lens","quantity":500
+}
+]
+}
+,{
 "id":"Microchips Storage","name":"Microchips Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Microchips","quantity":500
 }
@@ -2796,42 +2859,6 @@
 ]
 }
 ,{
-"id":"Diamond Storage","name":"Diamond Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Diamond","quantity":500
-}
-],"outputs":[{
-"name":"Diamond","quantity":500
-}
-]
-}
-,{
-"id":"Diamond paste Storage","name":"Diamond paste Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Diamond paste","quantity":500
-}
-],"outputs":[{
-"name":"Diamond paste","quantity":500
-}
-]
-}
-,{
-"id":"Sapphire wafer Storage","name":"Sapphire wafer Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Sapphire wafer","quantity":500
-}
-],"outputs":[{
-"name":"Sapphire wafer","quantity":500
-}
-]
-}
-,{
-"id":"Lens Storage","name":"Lens Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Lens","quantity":500
-}
-],"outputs":[{
-"name":"Lens","quantity":500
-}
-]
-}
-,{
 "id":"Solar cell Storage","name":"Solar cell Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Solar cell","quantity":500
 }
@@ -2859,20 +2886,20 @@
 ]
 }
 ,{
-"id":"Composite core basic Storage","name":"Composite core basic Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Composite core basic","quantity":500
-}
-],"outputs":[{
-"name":"Composite core basic","quantity":500
-}
-]
-}
-,{
 "id":"Composite core Storage","name":"Composite core Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Composite core","quantity":500
 }
 ],"outputs":[{
 "name":"Composite core","quantity":500
+}
+]
+}
+,{
+"id":"Composite core basic Storage","name":"Composite core basic Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Composite core basic","quantity":500
+}
+],"outputs":[{
+"name":"Composite core basic","quantity":500
 }
 ]
 }
@@ -2960,7 +2987,7 @@
 ],"footprint":[5,5]
 }
 ,{
-"id":"StorageUnit","name":"Unit storage","category":"Storage","next_tier":"StorageUnitT2","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"CountableProductProto","storage_capacity":200,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageUnit","name":"Unit storage","category":"Storage","next_tier":"StorageUnitT2","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"CountableProductProto","storage_capacity":200,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageUnit.png","build_costs":[{
 "product":"Construction Parts","quantity":30
 }
 ],"recipes":[{
@@ -3095,6 +3122,15 @@
 }
 ],"outputs":[{
 "name":"Gold scrap pressed","quantity":200
+}
+]
+}
+,{
+"id":"Broken glass pressed Storage","name":"Broken glass pressed Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Broken glass pressed","quantity":200
+}
+],"outputs":[{
+"name":"Broken glass pressed","quantity":200
 }
 ]
 }
@@ -3675,6 +3711,42 @@
 ]
 }
 ,{
+"id":"Diamond Storage","name":"Diamond Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Diamond","quantity":200
+}
+],"outputs":[{
+"name":"Diamond","quantity":200
+}
+]
+}
+,{
+"id":"Diamond paste Storage","name":"Diamond paste Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Diamond paste","quantity":200
+}
+],"outputs":[{
+"name":"Diamond paste","quantity":200
+}
+]
+}
+,{
+"id":"Sapphire wafer Storage","name":"Sapphire wafer Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Sapphire wafer","quantity":200
+}
+],"outputs":[{
+"name":"Sapphire wafer","quantity":200
+}
+]
+}
+,{
+"id":"Lens Storage","name":"Lens Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Lens","quantity":200
+}
+],"outputs":[{
+"name":"Lens","quantity":200
+}
+]
+}
+,{
 "id":"Microchips Storage","name":"Microchips Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Microchips","quantity":200
 }
@@ -3783,42 +3855,6 @@
 ]
 }
 ,{
-"id":"Diamond Storage","name":"Diamond Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Diamond","quantity":200
-}
-],"outputs":[{
-"name":"Diamond","quantity":200
-}
-]
-}
-,{
-"id":"Diamond paste Storage","name":"Diamond paste Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Diamond paste","quantity":200
-}
-],"outputs":[{
-"name":"Diamond paste","quantity":200
-}
-]
-}
-,{
-"id":"Sapphire wafer Storage","name":"Sapphire wafer Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Sapphire wafer","quantity":200
-}
-],"outputs":[{
-"name":"Sapphire wafer","quantity":200
-}
-]
-}
-,{
-"id":"Lens Storage","name":"Lens Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Lens","quantity":200
-}
-],"outputs":[{
-"name":"Lens","quantity":200
-}
-]
-}
-,{
 "id":"Solar cell Storage","name":"Solar cell Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Solar cell","quantity":200
 }
@@ -3846,20 +3882,20 @@
 ]
 }
 ,{
-"id":"Composite core basic Storage","name":"Composite core basic Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Composite core basic","quantity":200
-}
-],"outputs":[{
-"name":"Composite core basic","quantity":200
-}
-]
-}
-,{
 "id":"Composite core Storage","name":"Composite core Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Composite core","quantity":200
 }
 ],"outputs":[{
 "name":"Composite core","quantity":200
+}
+]
+}
+,{
+"id":"Composite core basic Storage","name":"Composite core basic Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Composite core basic","quantity":200
+}
+],"outputs":[{
+"name":"Composite core basic","quantity":200
 }
 ]
 }
@@ -3947,7 +3983,7 @@
 ],"footprint":[5,5]
 }
 ,{
-"id":"StorageLooseT4","name":"Loose storage IV","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"LooseProductProto","storage_capacity":6000,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageLooseT4","name":"Loose storage IV","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"LooseProductProto","storage_capacity":6000,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageLooseT4.png","build_costs":[{
 "product":"Construction Parts III","quantity":120
 }
 ],"recipes":[{
@@ -4338,6 +4374,15 @@
 ]
 }
 ,{
+"id":"Mixed mined material Storage","name":"Mixed mined material Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Mixed mined material","quantity":6000
+}
+],"outputs":[{
+"name":"Mixed mined material","quantity":6000
+}
+]
+}
+,{
 "id":"Sulfur Storage","name":"Sulfur Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Sulfur","quantity":6000
 }
@@ -4457,7 +4502,7 @@
 ],"footprint":[10,10]
 }
 ,{
-"id":"StorageLooseT3","name":"Loose storage III","category":"Storage","next_tier":"StorageLooseT4","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"LooseProductProto","storage_capacity":3000,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageLooseT3","name":"Loose storage III","category":"Storage","next_tier":"StorageLooseT4","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"LooseProductProto","storage_capacity":3000,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageLooseT3.png","build_costs":[{
 "product":"Construction Parts III","quantity":60
 }
 ],"recipes":[{
@@ -4848,6 +4893,15 @@
 ]
 }
 ,{
+"id":"Mixed mined material Storage","name":"Mixed mined material Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Mixed mined material","quantity":3000
+}
+],"outputs":[{
+"name":"Mixed mined material","quantity":3000
+}
+]
+}
+,{
 "id":"Sulfur Storage","name":"Sulfur Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Sulfur","quantity":3000
 }
@@ -4967,7 +5021,7 @@
 ],"footprint":[10,10]
 }
 ,{
-"id":"StorageLooseT2","name":"Loose storage II","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"LooseProductProto","storage_capacity":500,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageLooseT2","name":"Loose storage II","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"LooseProductProto","storage_capacity":500,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageLooseT2.png","build_costs":[{
 "product":"Construction Parts II","quantity":30
 }
 ],"recipes":[{
@@ -5358,6 +5412,15 @@
 ]
 }
 ,{
+"id":"Mixed mined material Storage","name":"Mixed mined material Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Mixed mined material","quantity":500
+}
+],"outputs":[{
+"name":"Mixed mined material","quantity":500
+}
+]
+}
+,{
 "id":"Sulfur Storage","name":"Sulfur Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Sulfur","quantity":500
 }
@@ -5477,7 +5540,7 @@
 ],"footprint":[5,5]
 }
 ,{
-"id":"StorageLoose","name":"Loose storage","category":"Storage","next_tier":"StorageLooseT2","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"LooseProductProto","storage_capacity":200,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageLoose","name":"Loose storage","category":"Storage","next_tier":"StorageLooseT2","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"LooseProductProto","storage_capacity":200,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageLoose.png","build_costs":[{
 "product":"Construction Parts","quantity":30
 }
 ],"recipes":[{
@@ -5868,6 +5931,15 @@
 ]
 }
 ,{
+"id":"Mixed mined material Storage","name":"Mixed mined material Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Mixed mined material","quantity":200
+}
+],"outputs":[{
+"name":"Mixed mined material","quantity":200
+}
+]
+}
+,{
 "id":"Sulfur Storage","name":"Sulfur Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Sulfur","quantity":200
 }
@@ -5987,7 +6059,7 @@
 ],"footprint":[5,5]
 }
 ,{
-"id":"StorageFluidT4","name":"Fluid storage IV","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"FluidProductProto","storage_capacity":6000,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageFluidT4","name":"Fluid storage IV","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"FluidProductProto","storage_capacity":6000,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageFluidT4.png","build_costs":[{
 "product":"Construction Parts III","quantity":120
 }
 ],"recipes":[{
@@ -6353,7 +6425,7 @@
 ],"footprint":[10,10]
 }
 ,{
-"id":"StorageFluidT3","name":"Fluid storage III","category":"Storage","next_tier":"StorageFluidT4","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"FluidProductProto","storage_capacity":3000,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageFluidT3","name":"Fluid storage III","category":"Storage","next_tier":"StorageFluidT4","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"FluidProductProto","storage_capacity":3000,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageFluidT3.png","build_costs":[{
 "product":"Construction Parts III","quantity":60
 }
 ],"recipes":[{
@@ -6719,7 +6791,7 @@
 ],"footprint":[10,10]
 }
 ,{
-"id":"StorageFluidT2","name":"Fluid storage II","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"FluidProductProto","storage_capacity":500,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageFluidT2","name":"Fluid storage II","category":"Storage","next_tier":"","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"FluidProductProto","storage_capacity":500,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageFluidT2.png","build_costs":[{
 "product":"Construction Parts II","quantity":30
 }
 ],"recipes":[{
@@ -7085,7 +7157,7 @@
 ],"footprint":[5,5]
 }
 ,{
-"id":"StorageFluid","name":"Fluid storage","category":"Storage","next_tier":"StorageFluidT2","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"FluidProductProto","storage_capacity":200,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"StorageFluid","name":"Fluid storage","category":"Storage","next_tier":"StorageFluidT2","workers":0,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"FluidProductProto","storage_capacity":200,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/StorageFluid.png","build_costs":[{
 "product":"Construction Parts","quantity":30
 }
 ],"recipes":[{
@@ -7451,7 +7523,7 @@
 ],"footprint":[5,5]
 }
 ,{
-"id":"NuclearWasteStorage","name":"Radioactive waste storage","category":"Nuclear","next_tier":"","workers":10,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"CountableProductProto","storage_capacity":2400,"unity_cost":0,"research_speed":0,"icon_path":"","build_costs":[{
+"id":"NuclearWasteStorage","name":"Radioactive waste storage","category":"Nuclear","next_tier":"","workers":10,"maintenance_cost_units":"","maintenance_cost_quantity":0,"electricity_consumed":0,"electricity_generated":0,"computing_consumed":0,"computing_generated":0,"product_type":"CountableProductProto","storage_capacity":2400,"unity_cost":0,"research_speed":0,"icon_path":"Assets/Unity/Generated/Icons/LayoutEntity/NuclearWasteStorage.png","build_costs":[{
 "product":"Construction Parts III","quantity":150
 }
 ,{
@@ -7593,6 +7665,15 @@
 ]
 }
 ,{
+"id":"Broken glass pressed Storage","name":"Broken glass pressed Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Broken glass pressed","quantity":2400
+}
+],"outputs":[{
+"name":"Broken glass pressed","quantity":2400
+}
+]
+}
+,{
 "id":"Glass Storage","name":"Glass Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Glass","quantity":2400
 }
@@ -8169,6 +8250,42 @@
 ]
 }
 ,{
+"id":"Diamond Storage","name":"Diamond Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Diamond","quantity":2400
+}
+],"outputs":[{
+"name":"Diamond","quantity":2400
+}
+]
+}
+,{
+"id":"Diamond paste Storage","name":"Diamond paste Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Diamond paste","quantity":2400
+}
+],"outputs":[{
+"name":"Diamond paste","quantity":2400
+}
+]
+}
+,{
+"id":"Sapphire wafer Storage","name":"Sapphire wafer Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Sapphire wafer","quantity":2400
+}
+],"outputs":[{
+"name":"Sapphire wafer","quantity":2400
+}
+]
+}
+,{
+"id":"Lens Storage","name":"Lens Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Lens","quantity":2400
+}
+],"outputs":[{
+"name":"Lens","quantity":2400
+}
+]
+}
+,{
 "id":"Microchips Storage","name":"Microchips Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Microchips","quantity":2400
 }
@@ -8277,42 +8394,6 @@
 ]
 }
 ,{
-"id":"Diamond Storage","name":"Diamond Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Diamond","quantity":2400
-}
-],"outputs":[{
-"name":"Diamond","quantity":2400
-}
-]
-}
-,{
-"id":"Diamond paste Storage","name":"Diamond paste Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Diamond paste","quantity":2400
-}
-],"outputs":[{
-"name":"Diamond paste","quantity":2400
-}
-]
-}
-,{
-"id":"Sapphire wafer Storage","name":"Sapphire wafer Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Sapphire wafer","quantity":2400
-}
-],"outputs":[{
-"name":"Sapphire wafer","quantity":2400
-}
-]
-}
-,{
-"id":"Lens Storage","name":"Lens Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Lens","quantity":2400
-}
-],"outputs":[{
-"name":"Lens","quantity":2400
-}
-]
-}
-,{
 "id":"Solar cell Storage","name":"Solar cell Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Solar cell","quantity":2400
 }
@@ -8340,20 +8421,20 @@
 ]
 }
 ,{
-"id":"Composite core basic Storage","name":"Composite core basic Storage","duration":0,"power_multiplier":1.00,"inputs":[{
-"name":"Composite core basic","quantity":2400
-}
-],"outputs":[{
-"name":"Composite core basic","quantity":2400
-}
-]
-}
-,{
 "id":"Composite core Storage","name":"Composite core Storage","duration":0,"power_multiplier":1.00,"inputs":[{
 "name":"Composite core","quantity":2400
 }
 ],"outputs":[{
 "name":"Composite core","quantity":2400
+}
+]
+}
+,{
+"id":"Composite core basic Storage","name":"Composite core basic Storage","duration":0,"power_multiplier":1.00,"inputs":[{
+"name":"Composite core basic","quantity":2400
+}
+],"outputs":[{
+"name":"Composite core basic","quantity":2400
 }
 ]
 }

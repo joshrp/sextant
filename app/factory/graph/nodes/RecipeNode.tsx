@@ -246,7 +246,8 @@ function RecipeNode(props: NodeProps<RecipeNode>) {
         if (prodId && outputEdges.has(prodId)) {
           outputEdges.set(prodId, true);
         } else {
-          throw new Error("Edge connected to recipe node with unknown output product ID: " + edge.sourceHandle);
+          // Loading drops these, so it shouldn't happen, but it mustn't take the page down. The solver skips them too.
+          console.error("Edge connected to recipe node with unknown output product ID: " + edge.sourceHandle);
         }
       } else {
         // This node is the target → product is an input
@@ -254,16 +255,16 @@ function RecipeNode(props: NodeProps<RecipeNode>) {
         if (prodId && inputEdges.has(prodId)) {
           inputEdges.set(prodId, true);
         } else {
-          throw new Error("Edge connected to recipe node with unknown input product ID: " + edge.targetHandle);
+          console.error("Edge connected to recipe node with unknown input product ID: " + edge.targetHandle);
         }
       }
     });
     return { inputEdges, outputEdges };
   }, [recipe, connectedEdges, props.id]);
 
-  // Tier up/down: swap this node to the next faster/slower recipe in its
-  // `tiersLink` group. Neighbours are precomputed in gameData (`tierUp`/`tierDown`),
-  // and all members share product handles, so edges are untouched.
+  // Tier up/down: swap this node to the next faster/slower recipe. Neighbours are
+  // precomputed in gameData (`tierUp`/`tierDown`), and always have the same products,
+  // so edges are untouched. Recipes that only share a `tiersLink` may not.
   const { onUpgrade, onDowngrade, canUpgrade, canDowngrade } = useMemo(() => {
     const up = recipe.tierUp ? recipes.get(recipe.tierUp) : undefined;
     const down = recipe.tierDown ? recipes.get(recipe.tierDown) : undefined;

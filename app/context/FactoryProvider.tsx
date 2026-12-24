@@ -3,6 +3,7 @@ import { FactoryContext } from "./FactoryContext";
 import type { ProductionZoneStoreData } from "./ZoneStore";
 import Store, { type FactoryStore, type GetZoneModifiers } from "./store";
 import type { IDB } from "./idb";
+import { getCachedFactoryStore, setCachedFactoryStore } from "./factoryCache";
 
 interface FactoryProviderProps {
   idb: IDB;
@@ -14,18 +15,16 @@ interface FactoryProviderProps {
   getZoneModifiers: GetZoneModifiers;
 }
 
-const storeCache = {} as Record<string, { store: FactoryStore }>;
-
 export const FactoryProvider = ({ children, idb, id = "default-factory", zoneId, name, weights, getZoneModifiers }: FactoryProviderProps) => {
   const storeRef = useRef<FactoryStore | null>(null);
-  const cacheId = zoneId + id;
-  if (storeCache[cacheId]) {
-    storeRef.current = storeCache[cacheId].store;
+  const cached = getCachedFactoryStore(zoneId, id);
+  if (cached) {
+    storeRef.current = cached;
     storeRef.current.Graph.getState().setBaseWeights(weights);
   } else {
     storeRef.current = Store(idb, { id, name }, getZoneModifiers);
     storeRef.current?.Graph.persist.onFinishHydration(state => state.setBaseWeights(weights));
-    storeCache[cacheId] = { store: storeRef.current }; // Placeholder, will be set below
+    setCachedFactoryStore(zoneId, id, storeRef.current);
   }
 
   return (

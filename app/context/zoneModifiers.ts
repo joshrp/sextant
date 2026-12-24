@@ -18,7 +18,43 @@ export interface ZoneModifiers {
   solarOutput: number;            // multiplier, default 1.0
   rainwaterOutput: number;        // multiplier, default 1.0
   contractProfitability: number;  // multiplier, default 1.0, scales contract output quantities
+  /**
+   * For products made several ways with different recycling content, the share of each way, by
+   * product id then option id (`ProductBase.recyclingOptions`). Absent or empty means the default:
+   * the way with the least content.
+   */
+  recyclingMix?: RecyclingMix;
 }
+
+/** Shares by product id, then by option id (see `traceRecyclableContent`). */
+export type RecyclingMix = Partial<Record<string, Record<string, number>>>;
+
+/** The modifiers that are a single number, with an entry in `MODIFIER_META`. */
+export type NumericModifierKey = Exclude<keyof ZoneModifiers, 'recyclingMix'>;
+
+const mixEntries = (mix: RecyclingMix | undefined) =>
+  Object.entries(mix ?? {}).filter(([, shares]) => Object.values(shares ?? {}).some(v => v > 0));
+
+/** Whether two recycling mixes give the same result: an empty mix is the same as none. */
+export function sameRecyclingMix(a: RecyclingMix | undefined, b: RecyclingMix | undefined): boolean {
+  const normalise = (mix: RecyclingMix | undefined) => JSON.stringify(mixEntries(mix)
+    .map(([product, shares]) => [product, Object.entries(shares!).filter(([, v]) => v > 0).sort(([x], [y]) => x.localeCompare(y))])
+    .sort(([x], [y]) => String(x).localeCompare(String(y))));
+  return normalise(a) === normalise(b);
+}
+
+/** The modifier keys whose values differ between two sets of modifiers. */
+export function changedModifiers(a: ZoneModifiers, b: ZoneModifiers): (keyof ZoneModifiers)[] {
+  const changed: (keyof ZoneModifiers)[] = (Object.keys(MODIFIER_META) as NumericModifierKey[]).filter(k => a[k] !== b[k]);
+  if (!sameRecyclingMix(a.recyclingMix, b.recyclingMix)) changed.push('recyclingMix');
+  return changed;
+}
+
+export const RECYCLING_MIX_LABEL = 'Recycling Recipe Mix';
+
+/** Whether these modifiers are all at their defaults. */
+export const isDefaultModifiers = (modifiers: ZoneModifiers) =>
+  changedModifiers({ ...DEFAULT_ZONE_MODIFIERS, ...modifiers }, DEFAULT_ZONE_MODIFIERS).length === 0;
 
 export const DEFAULT_ZONE_MODIFIERS: ZoneModifiers = {
   recyclingEfficiency: 0.60,
@@ -57,7 +93,7 @@ export interface ModifierMeta {
   group: ModifierGroup;
 }
 
-export const MODIFIER_META: Record<keyof ZoneModifiers, ModifierMeta> = {
+export const MODIFIER_META: Record<NumericModifierKey, ModifierMeta> = {
   recyclingEfficiency: {
     label: 'Recycling Efficiency',
     description: 'Base 60%. Recycling Edicts + Research (hard cap 75%).',

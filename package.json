@@ -1,5 +1,5 @@
 {
-  "version": "1.0.7",
+  "version": "1.1.0",
   "name": "sextant",
   "private": true,
   "type": "module",
@@ -22,6 +22,7 @@
     "test": "npm run test:unit && npm run test:component",
     "lint": "eslint ./app",
     "formatData": "npx tsx ./data/reformat.ts",
+    "compareExport": "npx tsx ./data/compareExport.ts",
     "check": "npm run typecheck && npm run lint && npm run test",
     "cosmos": "cosmos",
     "cosmos-export": "cosmos-export",

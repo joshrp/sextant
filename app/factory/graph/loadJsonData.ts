@@ -8,6 +8,8 @@ export const MachineId = (id: string) => id as MachineId;
 export const CategoryId = (id: string) => id as CategoryId;
 
 import untyped from "../../gameData";
+import type { RecyclingOption } from './recyclableContent';
+import type { RecyclableContent } from "./recyclables";
 
 export type GameData = {
   machines: Record<MachineId, MachineSerialized>  ;
@@ -52,6 +54,8 @@ type MachineBase = {
 
 export type MachineSerialized = MachineBase & {
   recipes: RecipeId[];
+  /** Not a building in the game: stands for this many of a real machine. Its costs already cover all of them. */
+  composedOf?: { machine: MachineId; count: number };
   buildCosts: {
     id: ProductId;
     quantity: number;
@@ -64,6 +68,7 @@ export type MachineSerialized = MachineBase & {
 
 export type Machine = MachineBase & {
   recipes: Recipe[];
+  composedOf?: { machine: Machine; count: number };
   icon: string;
   buildCosts: {
     product: Product;
@@ -91,6 +96,14 @@ export type ProductBase = {
   transport: "Flat" | "Loose" | "Pipe" | "Molten" | "Virtual"; // How this product is transported
   /** Whether this product is a scrap material (iron scrap, copper scrap, etc.) */
   isScrap?: boolean;
+  /** What one unit recycles into at 100% efficiency, for products used by a recipe that makes recyclables. */
+  recyclableContent?: RecyclableContent;
+  /** What one unit always recycles into, whatever made it, e.g. steel is 2 iron scrap. */
+  recyclesInto?: { id: ProductId; quantity: number };
+  /** False when it doesn't carry what it was made from: fluids, virtual products, coal... */
+  tracksSources?: false;
+  /** Made by recipes that give different recycling content: the options, least content first. */
+  recyclingOptions?: RecyclingOption[];
 }
 
 export type ProductSerialized = ProductBase & {
@@ -160,7 +173,6 @@ export type LevelRegimeSerialized = {
 
 export type RecipeBase = {
   id: RecipeId;
-  name: string;
   type: "recipe" | "settlement" | "balancer" | "contract" | "thermal-storage" | "launch" | "space-station";
   tiersLink?: string;
   /** Adjacent tiers within this recipe's `tiersLink` group, precomputed at reformat time
@@ -168,6 +180,9 @@ export type RecipeBase = {
    *  higher-throughput recipe, `tierDown` the next slower. Absent at the ends / when untiered. */
   tierUp?: RecipeId;
   tierDown?: RecipeId;
+  /** The recipes this one stands for, run one after another. It's a shorthand for them, not another way
+   *  of making the product. */
+  combines?: RecipeId[];
   duration: number;
   origDuration: number;
   powerMult: number;
@@ -246,6 +261,7 @@ export function parseData(unparsedData = gameData) {
       const machine = unparsedData.machines[machineId];
       const newMachine: Machine = {
         ...machine,
+        composedOf: undefined, // linked below, once every machine exists
         icon: machine.id,
         recipes: [],
         buildCosts: machine.buildCosts.map(cost => {
@@ -284,6 +300,14 @@ export function parseData(unparsedData = gameData) {
         } : undefined,
       }
       newData.machines.set(machineId, newMachine);
+    }
+
+    for (const machine of newData.machines.values()) {
+      const composedOf = unparsedData.machines[machine.id].composedOf;
+      if (!composedOf) continue;
+      const realMachine = newData.machines.get(composedOf.machine);
+      if (!realMachine) throw new Error(`Machine ${composedOf.machine} not found for machine ${machine.id}`);
+      machine.composedOf = { machine: realMachine, count: composedOf.count };
     }
 
     for (const key in unparsedData.recipes) {

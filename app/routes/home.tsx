@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { usePlannerStore } from "~/context/PlannerContext";
+import { setLastZone } from "~/context/viewState";
 import { ProductionZoneProvider } from "~/context/ZoneProvider";
 import { loadData } from "~/factory/graph/loadJsonData";
 import { useStableParam } from "~/routes";
@@ -15,7 +16,6 @@ export default function Home() {
   const selectedZone = useStableParam("zone");
   const zones = usePlannerStore(state => state.zones);
   const zone = zones.find(z => z.id === selectedZone);
-  const setLastZone = usePlannerStore(state => state.setLastZone);
 
   const [images, setImages] = useState<string[]>([]);
   useEffect(() => {
@@ -34,7 +34,7 @@ export default function Home() {
     if (zone) {
       setLastZone(selectedZone);
     }
-  }, [selectedZone, zone, setLastZone]);
+  }, [selectedZone, zone]);
   const headerHeightSteps = 12;
   return <>
     <main className="h-screen w-screen overflow-hidden bg-gray-800">

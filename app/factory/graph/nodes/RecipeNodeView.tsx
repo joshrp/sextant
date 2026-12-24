@@ -76,6 +76,11 @@ export default function RecipeNodeView({
     ? { left: recipe.inputs, right: recipe.outputs }
     : { left: recipe.outputs, right: recipe.inputs };
 
+  const { footprint, composedOf } = recipe.machine;
+  const footprintSize = composedOf
+    ? `${composedOf.count} machines, ${composedOf.machine.footprint?.[0]} x ${composedOf.machine.footprint?.[1]} each`
+    : `${footprint?.[0]} x ${footprint?.[1]}`;
+
   const leftProducts = allProducts.left;
   const rightProducts = allProducts.right;
 
@@ -205,8 +210,8 @@ export default function RecipeNodeView({
         <InfrastructureIcon name="Computing" icon={uiIcon("Computing")}
           net={calculateComputingNet(recipe.machine, runCount).net}
           unit="TFlops" />
-        <InfrastructureIcon name={`Tile Footprint (${recipe.machine.footprint?.[0]} x ${recipe.machine.footprint?.[1]}) x ${Math.ceil(runCount)}`} icon={uiIcon("Move128")} iconClassName="rotate-45 scale-120"
-          amount={getQuantityDisplay(recipe.machine.footprint?.reduce((a, i) => a *= i, 1) || 0, Math.ceil(runCount), "")} />
+        <InfrastructureIcon name={`Tile Footprint (${footprintSize}) x ${Math.ceil(runCount)}`} icon={uiIcon("Move128")} iconClassName="rotate-45 scale-120"
+          amount={getQuantityDisplay(footprint?.reduce((a, i) => a *= i, 1) || 0, Math.ceil(runCount), "")} />
       </div>
     </div >
   );

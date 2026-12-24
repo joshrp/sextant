@@ -4,8 +4,9 @@ import type { ProductionZoneStore, ProductionZoneStoreData } from "./ZoneStore";
 import type { GraphCoreData, GraphImportData } from "~/context/store";
 import type { IDB } from "./idb";
 import type { ArchivedFactoryMetadata } from "./factoryArchive";
+import type { FactoryBackup, FactoryBackupMetadata } from "./factoryBackup";
 
-type ProductionZoneContextType = {
+export type ProductionZoneContextType = {
   store: ProductionZoneStore;
   idb: IDB;
   id: string;
@@ -16,6 +17,11 @@ type ProductionZoneContextType = {
   deleteFactory(factoryId: string): Promise<void>;
   listArchivedFactories(): Promise<ArchivedFactoryMetadata[]>;
   deleteArchivedFactory(archiveId: string): Promise<void>;
+  listBackups(): Promise<FactoryBackupMetadata[]>;
+  getBackup(key: string): Promise<FactoryBackup>;
+  /** Restores a backup as a new factory, leaving the current one alone. Returns the new factory's ID. */
+  restoreBackup(key: string): Promise<string>;
+  deleteBackup(key: string): Promise<void>;
 };
 
 export const ProductionZoneContext = createContext<ProductionZoneContextType | undefined>(undefined);

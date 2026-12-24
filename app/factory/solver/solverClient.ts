@@ -23,6 +23,15 @@ const pendingRequests = new Map<string, {
   resolve: (solution: HighsSolution | null) => void;
   reject: (error: Error) => void;
 }>();
+let workerReady = false;
+// Set once the worker can never answer, so later requests are rejected instead of waiting forever
+let workerFailure: Error | null = null;
+
+function rejectPending(error: Error) {
+  const requests = [...pendingRequests.values()];
+  pendingRequests.clear();
+  for (const { reject } of requests) reject(error);
+}
 
 if (isBrowser) {
   // Create worker from the worker file
@@ -31,6 +40,7 @@ if (isBrowser) {
   worker.addEventListener('message', (event: MessageEvent) => {
     // Handle ready signal
     if (event.data.type === 'ready') {
+      workerReady = true;
       return;
     }
     
@@ -48,13 +58,22 @@ if (isBrowser) {
     }
   });
   
-  worker.addEventListener('error', (error) => {
-    console.error('Worker error:', error);
-    // Reject all pending requests
-    for (const [requestId, pending] of pendingRequests.entries()) {
-      pending.reject(new Error('Worker error: ' + error.message));
-      pendingRequests.delete(requestId);
+  worker.addEventListener('error', (event) => {
+    console.error('Worker error:', event);
+    // A script that fails to load gives no message
+    const reason = event.message || 'no details given';
+    if (workerReady) {
+      // The worker still runs after an uncaught error, so later requests can work
+      rejectPending(new Error('Solver worker error: ' + reason));
+    } else {
+      workerFailure = new Error('Solver worker failed to start: ' + reason);
+      rejectPending(workerFailure);
     }
+  });
+
+  // A response that can't be read doesn't say which request it was for
+  worker.addEventListener('messageerror', () => {
+    rejectPending(new Error("Solver worker sent a response that couldn't be read"));
   });
 }
 
@@ -66,6 +85,7 @@ export async function solveWithHighs(
   lpp: string, 
   options: HighsOptions
 ): Promise<HighsSolution | null> {
+  if (workerFailure) throw workerFailure;
   if (isBrowser && worker) {
     // Use worker in browser
     return new Promise((resolve, reject) => {
@@ -82,7 +102,12 @@ export async function solveWithHighs(
         requestId
       };
       
-      worker!.postMessage(request);
+      try {
+        worker!.postMessage(request);
+      } catch (error) {
+        pendingRequests.delete(requestId);
+        reject(error);
+      }
     });
   } else {
     // Use direct call in Node/test
@@ -107,6 +132,7 @@ export function terminateWorker() {
   if (worker) {
     worker.terminate();
     worker = null;
-    pendingRequests.clear();
+    workerFailure = new Error('Solver worker was terminated');
+    rejectPending(workerFailure);
   }
 }

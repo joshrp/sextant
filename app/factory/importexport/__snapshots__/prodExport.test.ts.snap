@@ -1,0 +1,207 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Aluminum solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 1585.05,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Concrete slab solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 301.06,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Diesel solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 544.7641,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Electronics III solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 2873.12,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Electronics solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 1419.6325,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Fertilizer II solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 1418.2066,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Gold solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 224.3515,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Iron ore solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 3982.8189,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / MOX rod solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 4150.5888,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Nuclear Starter solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 8019.601,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Rocket T1 solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 583.6157,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Station 1 & 2 solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 1894.5362,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Titanium alloy solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 1144.43,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Vehicle Parts 3 solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 638.4268,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Water solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 70.4327,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > All-in-one / Workers solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [
+    "Product_Water (c0)",
+    "Product_Water (c2)",
+    "Product_Water (c3)",
+    "Product_Water (c4)",
+    "Product_Water (c5)",
+    "Product_Water (c_Product_Water_1)",
+  ],
+  "recycling": {
+    "Product_AluminumScrap": 11.34,
+    "Product_BrokenGlass": 46.41,
+    "Product_CopperScrap": 107.783,
+    "Product_GoldScrap": 10.017,
+    "Product_IronScrap": 102.428,
+    "Product_Recyclables": 138.989,
+  },
+  "score": 3592.8018,
+  "status": "Partial",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > Default / Diesel solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 102.3725,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > Default / My Factory solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": 0,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > Default / Thermal Storage issue solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": -121.89,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > Default / Thermal Storage issue2 solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {},
+  "score": -121.89,
+  "status": "Solved",
+}
+`;
+
+exports[`Factories exported before the 0.8.8 data update > Default / Welcome solves, and survives export and import 1`] = `
+{
+  "freedManifolds": [],
+  "recycling": {
+    "Product_CopperScrap": 2,
+    "Product_Recyclables": 3,
+  },
+  "score": 197.405,
+  "status": "Solved",
+}
+`;

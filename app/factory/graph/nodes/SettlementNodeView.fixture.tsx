@@ -10,7 +10,7 @@ import { DEFAULT_ZONE_MODIFIERS } from '../../../context/zoneModifiers';
 const { recipes } = loadData();
 
 // Get the Housing_Workers settlement recipe
-const settlementRecipe = recipes.get('Housing_Workers' as RecipeId);
+const settlementRecipe = recipes.get('Housing_Workers@Housing' as RecipeId);
 
 // Create default settlement options with all toggles enabled
 const createDefaultOptions = (): SettlementNodeData["options"] => {

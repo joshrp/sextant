@@ -7,6 +7,7 @@ import type { StorageValue } from "zustand/middleware";
 import hydration from "~/hydration";
 import type { ProductionZoneStoreData } from "./ZoneStore";
 import type { CustomEdgeType } from "../factory/graph/edges";
+import { edgeChecker } from "../factory/graph/edges/validEdges";
 import type { ButtonEdge, ButtonEdgeData } from "../factory/graph/edges/ButtonEdge";
 import type { ProductId, RecipeId } from "../factory/graph/loadJsonData";
 import type { CustomNodeType } from "../factory/graph/nodeTypes";
@@ -17,10 +18,13 @@ import { createGraphModel, solve } from "../factory/solver/solver";
 import type { Constraint, FactoryGoal, GraphModel, GraphScoringMethod, ManifoldOptions, Solution, SolutionStatus } from "../factory/solver/types";
 import * as reducers from "~/context/reducers/graphReducers";
 import { minify } from "../factory/importexport/importexport";
-import type { IDB } from "~/context/idb";
+import { currentRecipeDataVersion, migrateFactoryRecipes, UNVERSIONED_RECIPE_DATA } from "../factory/recipeMigration";
+import { isZoneDeleted, type IDB } from "~/context/idb";
 import type { FactoryFixture } from "../factory/fixtures";
 import type { ZoneModifiers } from "~/context/zoneModifiers";
-import { DEFAULT_ZONE_MODIFIERS } from "~/context/zoneModifiers";
+import { isDefaultModifiers } from "~/context/zoneModifiers";
+import { createSaveGate, loadErrorMessage, NewerRecipeDataError, NOT_SAVED_NEWER_MESSAGE, NOT_SAVED_UNREADABLE_MESSAGE } from "~/context/factoryLoad";
+import { backupFactory } from "~/context/factoryBackup";
 
 export type GetZoneModifiers = () => ZoneModifiers;
 
@@ -76,6 +80,7 @@ export interface GraphStoreActions {
   clearAll: () => void;
   /** Persist the React Flow viewport (pan/zoom) so it can be restored when switching back to this factory. */
   setViewport: (viewport: Viewport) => void;
+  dismissRemovedRecipes: () => void;
 }
 
 export type HighlightNone = {
@@ -118,12 +123,63 @@ export interface GraphStore extends GraphSolutionState, GraphStoreActions {
 
   /** Saved React Flow viewport (pan/zoom). Undefined means "auto-fit" (e.g. new or imported factories). */
   viewport?: Viewport;
+
+  /** Recipe data version the node recipe IDs belong to; absent in saves from before game 0.8.8. See recipeMigration.ts */
+  recipeDataVersion?: number;
+
+  /** Set when the saved factory couldn't be loaded. Nothing is saved while it's set, so the save isn't overwritten. */
+  loadError?: string;
+
+  /** Recipes removed from the game whose nodes were dropped from this factory. Shown to the player until dismissed. */
+  removedRecipes?: string[];
 }
 
 // export type FactoryStore = UseBoundStore<StoreApi<GraphStore>>;
 export type FactoryStore = ReturnType<typeof Store>;
 
 export type GraphStoreProps = { id: string, name: string };
+
+export type ParsedFactory = {
+  data: StorageValue<GraphStore>;
+  /** Whether any recipe IDs changed or broken connections were dropped, which leaves the saved solver graph out of date */
+  migrated: boolean;
+  savedVersion: number;
+  /** Whether saving this would replace a factory from an older version, so it must be backed up first */
+  needsBackup: boolean;
+};
+
+/**
+ * Parses a factory saved in IndexedDB and brings its recipe IDs up to the current recipe data version.
+ * Throws if it's damaged, or from a release with newer recipe IDs.
+ * Anything reading saved factories directly, not through the store, must use this too, or it sees old recipe IDs.
+ * Recipe IDs are game data, not save format, so they're versioned separately from the persist version.
+ */
+export function parseSavedFactory(str: string): ParsedFactory {
+  const data = JSON.parse(str, hydration.reviver) as StorageValue<GraphStore> | null;
+  const state = data?.state;
+  if (!state || typeof state !== "object") throw new Error("Saved factory has no data");
+  // Anything unexpected is treated as newer too, as this version never writes it
+  const savedVersion = state.recipeDataVersion ?? UNVERSIONED_RECIPE_DATA;
+  if (!Number.isInteger(savedVersion) || savedVersion < 0 || savedVersion > currentRecipeDataVersion()) throw new NewerRecipeDataError();
+  const isObject = (value: unknown) => typeof value === "object" && value !== null;
+  for (const key of ["nodes", "edges", "goals"] as const) {
+    if (state[key] !== undefined && !(Array.isArray(state[key]) && state[key].every(isObject))) throw new Error(`Saved factory has invalid ${key}`);
+  }
+  if (state.nodes && !state.nodes.every(node => isObject(node.data))) throw new Error("Saved factory has a node without data");
+  delete state.loadError;
+  // Even if no recipe IDs change, the version does. Checked before migrating, which can remove every node
+  const needsBackup = savedVersion < currentRecipeDataVersion() && Boolean(state.nodes?.length || state.goals?.length);
+
+  const { nodes, edges, removedRecipes, changed } = migrateFactoryRecipes(state.nodes ?? [], state.edges ?? [], savedVersion);
+  state.nodes = nodes;
+  const isValid = edgeChecker(nodes);
+  state.edges = edges.filter(e => isValid(e.source, e.sourceHandle, e.target, e.targetHandle));
+  const droppedEdges = state.edges.length < edges.length;
+  if (droppedEdges) console.warn("Dropped connections whose recipe doesn't have their product", state.name, edges.filter(e => !state.edges.includes(e)));
+  state.recipeDataVersion = currentRecipeDataVersion();
+  if (removedRecipes.length > 0) state.removedRecipes = [...new Set([...state.removedRecipes ?? [], ...removedRecipes])];
+  return { data, migrated: changed || droppedEdges, savedVersion, needsBackup };
+}
 
 const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZoneModifiers) => {
   const Historical = createStore<{ lastUpdated: number | null }>()(
@@ -138,7 +194,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
           version: 1,
           storage: {
             getItem: async (name) => {
-              const str = await (await idb).get("factories", name);
+              const db = await idb;
+              if (isZoneDeleted(idb)) return null;
+              const str = await db.get("factories", name);
 
               if (!str) return null;
               const data = JSON.parse(str, hydration.reviver);
@@ -147,7 +205,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
             setItem: async (name, newValue: StorageValue<{ lastUpdated: number | null }>) => {
               const str = JSON.stringify(newValue, hydration.replacer);
 
-              return (await idb).put("factories", str, name)
+              const db = await idb;
+              if (isZoneDeleted(idb)) return;
+              return db.put("factories", str, name)
             },
             removeItem: () => { },
           },
@@ -155,6 +215,10 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
       )
     )
   );
+  const saveGate = createSaveGate();
+  let recipesMigrated = false;
+  // The save as this tab last read or wrote it
+  let knownSave: string | undefined;
   const Graph = createStore<GraphStore>()(
     devtools(
       persist(
@@ -184,6 +248,8 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
           highlight: { mode: "none" },
 
           viewport: undefined,
+
+          recipeDataVersion: currentRecipeDataVersion(),
 
           addNode: (node) => {
             set({ nodes: [...get().nodes.concat(node)] }, false, "addNode");
@@ -337,7 +403,7 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
             set(state => reducers.updateNodeData(state, nodeId, data), false, "setNodeData");
           },
           setNodeRecipe: (nodeId: string, recipeId: RecipeId) => {
-            // Tier swaps stay within a `tiersLink` group, so all product handles
+            // Tier swaps follow `tierUp`/`tierDown`, so all product handles
             // are identical and existing edges remain valid — only the recipe id
             // changes. Rebuild the graph and re-solve so machine counts update.
             set(state => reducers.updateNodeData(state, nodeId, { recipeId }), false, "setNodeRecipe");
@@ -367,6 +433,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
           },
           setViewport: (viewport: Viewport) => {
             set({ viewport }, false, "setViewport");
+          },
+          dismissRemovedRecipes: () => {
+            set({ removedRecipes: undefined }, false, "dismissRemovedRecipes");
           },
           // Sometimes ReactFlow just needs a kick
           forceSetNodesEdges: () => {
@@ -499,6 +568,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
               nodes: newNodes,
               edges: newEdges,
               goals: newGoals,
+              // unminify has already migrated the imported recipe IDs
+              recipeDataVersion: currentRecipeDataVersion(),
+              removedRecipes: data.removedRecipes,
             }, false, "importData");
 
             if (!options?.skipSolver) {
@@ -530,9 +602,7 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
 
             // Include zone modifiers only when they differ from defaults
             const modifiers = getZoneModifiers();
-            const hasNonDefaultModifiers = (Object.keys(modifiers) as Array<keyof ZoneModifiers>).some(
-              k => modifiers[k] !== DEFAULT_ZONE_MODIFIERS[k]
-            );
+            const hasNonDefaultModifiers = !isDefaultModifiers(modifiers);
 
             // Gather additional test inputs
             const testData: FactoryFixture = {
@@ -557,18 +627,71 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
           name: id,
           version: 2,
           storage: {
-            getItem: async (name) => {
-              const str = await (await idb).get("factories", name);
-
+            getItem: async (key) => {
+              const db = await idb;
+              recipesMigrated = false;
+              if (isZoneDeleted(idb)) return null;
+              const str = await db.get("factories", key);
               if (!str) return null;
-              const data = JSON.parse(str, hydration.reviver);
+              const { data, migrated, savedVersion, needsBackup } = parseSavedFactory(str);
+              if (needsBackup) {
+                try {
+                  await backupFactory(idb, {
+                    factoryId: key, name, fromVersion: savedVersion, toVersion: currentRecipeDataVersion(), original: str,
+                  });
+                } catch (e) {
+                  // Expected if the zone was deleted, so there's nothing to tell the player
+                  if (!isZoneDeleted(idb)) throw e;
+                }
+                if (isZoneDeleted(idb)) return null;
+              }
+              recipesMigrated = migrated;
+              // Only now it's backed up may it be saved over
+              knownSave = str;
               return data;
             },
             setItem: async (name, newValue: StorageValue<GraphStore>) => {
+              if (!saveGate.canWrite()) return;
               const str = JSON.stringify(newValue, hydration.replacer);
-              return (await idb).put("factories", str, name)
+              const db = await idb;
+              if (isZoneDeleted(idb)) return;
+              // Checking and writing in one transaction means another tab can't save in between
+              const tx = db.transaction("factories", "readwrite");
+              const saved: string | undefined = await tx.store.get(name);
+              if (saved && saved !== knownSave) {
+                try {
+                  parseSavedFactory(saved);
+                } catch (error) {
+                  console.error("Another tab changed factory", id, error);
+                  if (saveGate.shut())
+                    Graph.setState({ loadError: error instanceof NewerRecipeDataError ? NOT_SAVED_NEWER_MESSAGE : NOT_SAVED_UNREADABLE_MESSAGE });
+                  return;
+                }
+              }
+              // Deleted while waiting
+              if (!saveGate.canWrite()) return;
+              await Promise.all([tx.store.put(str, name), tx.done]);
+              knownSave = str;
             },
             removeItem: () => { },
+          },
+          partialize: (state) => ({ ...state, loadError: undefined }),
+          onRehydrateStorage: () => {
+            saveGate.startLoading();
+            return (_state, error) => {
+              if (error) {
+                console.error("Failed to load factory", id, error);
+                if (saveGate.failLoading())
+                  Graph.setState({ loadError: loadErrorMessage(error) });
+                return;
+              }
+              const needsSave = saveGate.finishLoading();
+              // Any set saves the whole factory, as it is now that the save has been merged in
+              if (needsSave || Graph.getState().loadError) Graph.setState({ loadError: undefined });
+              // After migrating, the saved solver graph still has the old recipes. A restored backup has none
+              const { graph, nodes, graphUpdateAction } = Graph.getState();
+              if (recipesMigrated || (!graph && nodes.some(n => n.type === "recipe-node"))) graphUpdateAction();
+            };
           },
           migrate: (persistedState: unknown, currentVersion: number) => {
             if (!persistedState || !('id' in (persistedState as GraphStore))) {
@@ -594,7 +717,9 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
 
   return {
     Graph,
-    Historical
+    Historical,
+    /** Stops this store saving for good. Call before deleting the factory. */
+    close: saveGate.close,
   }
 }
 
@@ -616,7 +741,9 @@ export type GraphImportData = {
     qty: number;
     type: "eq" | "lt" | "gt";
     dir: "input" | "output";
-  }[]
+  }[];
+  /** Recipes removed from the game, whose nodes were dropped while importing */
+  removedRecipes?: string[];
 };
 
 export type GraphImportRecipeNode = {

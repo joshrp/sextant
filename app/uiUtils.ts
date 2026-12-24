@@ -42,7 +42,12 @@ export function formatNumber(value: number, unit: string = '', maximumFractionDi
   if (Math.abs(adjustedValue) <= 0.001) return adjustedValue.toExponential(2) + unitstr;
   if (value < 1) maximumFractionDigits = Math.max(maximumFractionDigits, 2);
 
-  return adjustedValue.toLocaleString(LANG, { maximumFractionDigits }) + " " + unitstr;
+  // Solver run counts only carry ~6 significant digits, so drop the noise beyond that. Otherwise two ends
+  // of the same edge can round differently (0.22500018 and 0.22499999999999998). Larger numbers are left
+  // alone, as 6 digits would lose part of what's displayed.
+  const cleanValue = Math.abs(adjustedValue) < 10000 ? Number(adjustedValue.toPrecision(6)) : adjustedValue;
+
+  return cleanValue.toLocaleString(LANG, { maximumFractionDigits }) + " " + unitstr;
 }
 
 /**
@@ -80,7 +85,7 @@ export function formatSignedInfra(net: number, unit: string): { text: string, co
 const base = () => import.meta.env.BASE_URL.replace(/\/$/, '');
 export const productIcon = (icon: string) => `${base()}/assets/products/${icon}`;
 
-export const machineIcon = (machine: Machine) => `${base()}/assets/buildings/${machine.id}.png`;
+export const machineIcon = (machine: Machine) => `${base()}/assets/buildings/${(machine.composedOf?.machine ?? machine).id}.png`;
 export const uiIcon = (icon: string) => `${base()}/assets/ui/${icon}.png`;
 export const uiIconSvg = (icon: string) => `${base()}/assets/ui/${icon}.svg`;
 export const productBackground = (product: Product) => {
@@ -146,6 +151,7 @@ export function getAllIcons(products: Map<string, Product>, machines: Map<string
 
   // Add machine icons
   machines.forEach(machine => {
+    if (machine.composedOf) return; // Has the same icon as the real machine
     icons.push({
       path: machineIcon(machine),
       name: machine.name,

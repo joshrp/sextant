@@ -14,137 +14,55 @@ export const recyclablesMaterialToProductName: Record<RecyclablesMaterial, strin
   glass: 'Broken glass',
 };
 
+/**
+ * The base material in one unit of a product, at 100% recycling efficiency. Worked out from the
+ * recipes by `formatData` (see `data/recyclableContent.ts`) and stored on the product.
+ */
+export type RecyclableContent = Partial<Record<RecyclablesMaterial, number>>;
+
 export type RecyclablesMaterialSplit = Partial<Record<RecyclablesMaterial, Big>>;
 
-/** Per-unit recyclable material breakdown for each product that contributes recyclables.
- * Values represent scrap output at 60% recycling efficiency (ver 0.7.5). */
-export const recyclablesSourceMaterialSplit: Partial<Record<ProductId, RecyclablesMaterialSplit>> = {
-  [ProductId('Product_Steel')]: {
-    iron: Big('1.2'),
-  },
-  [ProductId('Product_MechanicalParts')]: {
-    iron: Big('0.6'),
-  },
-  [ProductId('Product_PCB')]: {
-    copper: Big('0.15'),
-    glass: Big('0.3'),
-  },
-  [ProductId('Product_Microchips')]: {
-    copper: Big('0.4'),
-    gold: Big('0.4'),
-  },
-  [ProductId('Product_HouseholdGoods')]: {
-    iron: Big('0.15'),
-    glass: Big('0.3'),
-  },
-  [ProductId('Product_MedicalEquipment')]: {
-    iron: Big('0.72'),
-  },
-  [ProductId('Product_Anesthetics')]: {
-    iron: Big('0.15'),
-  },
-  [ProductId('Product_Morphine')]: {
-    glass: Big('0.15'),
-  },
-  [ProductId('Product_Electronics')]: {
-    copper: Big('0.6'),
-  },
-  [ProductId('Product_Electronics2')]: {
-    copper: Big('1.35'),
-    glass: Big('0.3'),
-  },
-  [ProductId('Product_Electronics3')]: {
-    copper: Big('3.1'),
-    gold: Big('0.4'),
-    glass: Big('0.6'),
-  },
-  [ProductId('Product_LabEquipment')]: {
-    iron: Big('0.4'),
-    copper: Big('0.2'),
-  },
-  [ProductId('Product_LabEquipment2')]: {
-    iron: Big('0.4'),
-    copper: Big('0.2'),
-    glass: Big('0.2'),
-  },
-  [ProductId('Product_LabEquipment3')]: {
-    iron: Big('0.4'),
-    copper: Big('0.425'),
-    glass: Big('0.25'),
-  },
-  [ProductId('Product_LabEquipment4')]: {
-    iron: Big('0.4'),
-    copper: Big('0.8125'),
-    gold: Big('0.05'),
-    glass: Big('0.325'),
-  },
-  [ProductId('Product_OfficeSupplies')]: {
-    iron: Big('0.05'),
-    copper: Big('0.225'),
-    glass: Big('0.15'),
-  },
-  [ProductId('Product_HouseholdAppliances')]: {
-    iron: Big('0.4'),
-    copper: Big('0.85'),
-    glass: Big('0.1'),
-  },
-  [ProductId('Product_ConsumerElectronics')]: {
-    copper: Big(1).div(30).plus(1),
-    gold: Big(1).div(7.5),
-    aluminium: Big('0.3'),
-    glass: Big('0.2'),
-  },
-  [ProductId('Product_LuxuryGoods')]: {
-    gold: Big('0.15'),
-  },
-  [ProductId('Product_MedicalSupplies')]: {
-    iron: Big('0.36'),
-  },
-  [ProductId('Product_MedicalSupplies2')]: {
-    iron: Big('0.36'),
-  },
-  [ProductId('Product_MedicalSupplies3')]: {
-    iron: Big('0.435'),
-    glass: Big('0.075'),
-  },
-};
+/** Sorting one recyclable returns two scrap (measured in 0.8.8: 192 recyclables sorted into 384 scrap). */
+export const SCRAP_PER_RECYCLABLE = 2;
 
-/** Sum material quantities in a split */
-const sumMaterials = (split: RecyclablesMaterialSplit): Big =>
-  Object.values(split).reduce<Big>((total, v) => total.plus(v ?? 0), Big(0));
+/** A product, as far as recycling needs one. */
+export type ContentSource = { id?: string, recyclableContent?: RecyclableContent };
 
-/** Total recyclables produced by one unit of a given input product */
-const recyclablesPerUnit = (productId: ProductId): Big => {
-  const materials = recyclablesSourceMaterialSplit[productId];
-  if (!materials) return Big(0);
-  return sumMaterials(materials);
-};
-
-/** Recyclables output from a single product at the given input rate */
-export const recyclablesForProduct = (productId: ProductId, inputRate: Big): Big =>
-  recyclablesPerUnit(productId).mul(inputRate);
-
-/** Material breakdown of recyclables from a single product at the given input rate */
+/** Scrap from using up `rate` of a product, at the given recycling efficiency. */
 export const materialSplitForProduct = (
-  productId: ProductId,
-  inputRate: Big,
+  content: RecyclableContent | undefined,
+  rate: Big,
+  efficiency: number,
 ): RecyclablesMaterialSplit => {
-  const materials = recyclablesSourceMaterialSplit[productId];
-  if (!materials) return {};
+  if (!content) return {};
   return Object.fromEntries(
-    Object.entries(materials).map(([mat, qty]) => [mat, qty!.mul(inputRate)]),
+    Object.entries(content).map(([mat, qty]) => [mat, Big(qty!).mul(rate).mul(efficiency)]),
   ) as RecyclablesMaterialSplit;
 };
 
 /**
- * Total recyclables output from all input products.
- * Sums the recycling contribution of each input product that generates recyclables.
+ * Scrap from using up all of `inputs`, at the given recycling efficiency. `contentOf` says what each
+ * product holds, by default its stored content (see `contentFor` for a zone's mix).
  */
-export const totalRecyclablesOutput = (
-  inputs: Partial<Record<ProductId, Big>>,
-): Big =>
-  Object.entries(inputs).reduce<Big>(
-    (total, [productId, rate]) =>
-      rate ? total.plus(recyclablesForProduct(productId as ProductId, rate)) : total,
-    Big(0),
-  );
+export const scrapFromInputs = (
+  inputs: Iterable<{ product: ContentSource, rate: Big }>,
+  efficiency: number,
+  contentOf: (product: ContentSource) => RecyclableContent | undefined = product => product.recyclableContent,
+): RecyclablesMaterialSplit => {
+  const total: RecyclablesMaterialSplit = {};
+  for (const { product, rate } of inputs) {
+    for (const [mat, qty] of Object.entries(materialSplitForProduct(contentOf(product), rate, efficiency)) as [RecyclablesMaterial, Big][]) {
+      total[mat] = (total[mat] ?? Big(0)).plus(qty);
+    }
+  }
+  return total;
+};
+
+/** How many recyclables hold this much scrap. */
+export const recyclablesForScrap = (split: RecyclablesMaterialSplit): Big =>
+  Object.values(split).reduce<Big>((total, v) => total.plus(v ?? 0), Big(0)).div(SCRAP_PER_RECYCLABLE);
+
+/** Which material a scrap product is, if it is one. */
+export const scrapMaterial = (productName: string): RecyclablesMaterial | undefined =>
+  (Object.entries(recyclablesMaterialToProductName) as [RecyclablesMaterial, string][])
+    .find(([, name]) => name === productName)?.[0];

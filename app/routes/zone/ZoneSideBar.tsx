@@ -184,7 +184,7 @@ export default function ZoneSideBar({ selectedFactoryId, onArchiveSelected }: { 
               <Link className="flex-1 overflow-ellipsis overflow-hidden"
                 onClick={(e) => changeTab(e, f.id)}
                 title={f.name}
-                to={`/factories/${f.id}`}>
+                to={`/zones/${zoneId}/${f.id}`}>
 
                 {f.icon && <img src={f.icon} alt="" className="inline-block w-10 group-data-expanded:w-8 group-data-expanded:mr-2 align-middle" />}
                 {f.name}
