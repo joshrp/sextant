@@ -16,6 +16,7 @@
 - fix: A new factory with the same name as a deleted one no longer shows the deleted one
 - fix: Importing several factories carries on if one fails, and tells you which
 - fix: Status no longer gets stuck on "Solving..." when there's nothing to solve
+- fix: Both ends of a connection now show the same rounded amount
 
 1.0.8
 - feat: Add factory re-ordering
