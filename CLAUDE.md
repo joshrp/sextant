@@ -23,7 +23,7 @@ React SPA for Captain of Industry production planning using React Router v7 + Hi
 - Scoring: `infra`, `inputs`, `footprint`, `outputs`
 
 ### Testing
-- Unit: `npm test` | Component: `npm run test:component` | All: `npm run test:all`
+- Unit: `npm run test:unit` | Component: `npm run test:component` | All: `npm test`
 - **When changing components with fixtures**: test in Cosmos (`npm run cosmos`)
 - **Update fixtures** if props/behavior change
 - Solver snapshots in `app/factory/solver/solver.test.tsx`
@@ -43,9 +43,9 @@ React SPA for Captain of Industry production planning using React Router v7 + Hi
 npm run dev          # Vite dev server on :5173
 npm run build        # Production build to build/
 npm start            # Serve production build
-npm test             # Run Vitest test suite
+npm test             # Run all tests (unit + component)
+npm run test:unit    # Run unit tests with Vitest
 npm run test:component   # Run component tests with Vitest
-npm run test:all     # Run all tests (unit + component)
 npm run formatData   # Regenerate gameData.ts from raw sources
 npm run typecheck    # React Router typegen + TypeScript check
 npm run lint         # ESLint
@@ -62,6 +62,11 @@ npm run cosmos-export # Export static Cosmos build
 - **Basic fixture**: `export default { 'State': () => <Component /> }`
 - **Complex fixture**: use `createTestFactoryStore()` and `getFactoryWrapper()` (see `app/RecipeNode.fixture.tsx`)
 - Config: `cosmos.config.json` (Vite, watches `./app`, includes `app/app.css`)
+
+## Planned Work
+
+- Projects, epics and tickets live in `work/` (a separate, untracked repo; may be absent). Use the `work` skill to read or change them.
+- Only the user accepts decisions or marks epics `ready`.
 
 ## Important Gotchas
 
