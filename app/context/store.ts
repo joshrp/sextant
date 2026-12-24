@@ -7,6 +7,7 @@ import type { StorageValue } from "zustand/middleware";
 import hydration from "~/hydration";
 import type { ProductionZoneStoreData } from "./ZoneStore";
 import type { CustomEdgeType } from "../factory/graph/edges";
+import { edgeChecker } from "../factory/graph/edges/validEdges";
 import type { ButtonEdge, ButtonEdgeData } from "../factory/graph/edges/ButtonEdge";
 import type { ProductId, RecipeId } from "../factory/graph/loadJsonData";
 import type { CustomNodeType } from "../factory/graph/nodeTypes";
@@ -140,7 +141,7 @@ export type GraphStoreProps = { id: string, name: string };
 
 export type ParsedFactory = {
   data: StorageValue<GraphStore>;
-  /** Whether any recipe IDs changed, which leaves the saved solver graph out of date */
+  /** Whether any recipe IDs changed or broken connections were dropped, which leaves the saved solver graph out of date */
   migrated: boolean;
   savedVersion: number;
   /** Whether saving this would replace a factory from an older version, so it must be backed up first */
@@ -171,10 +172,13 @@ export function parseSavedFactory(str: string): ParsedFactory {
 
   const { nodes, edges, removedRecipes, changed } = migrateFactoryRecipes(state.nodes ?? [], state.edges ?? [], savedVersion);
   state.nodes = nodes;
-  state.edges = edges;
+  const isValid = edgeChecker(nodes);
+  state.edges = edges.filter(e => isValid(e.source, e.sourceHandle, e.target, e.targetHandle));
+  const droppedEdges = state.edges.length < edges.length;
+  if (droppedEdges) console.warn("Dropped connections whose recipe doesn't have their product", state.name, edges.filter(e => !state.edges.includes(e)));
   state.recipeDataVersion = currentRecipeDataVersion();
   if (removedRecipes.length > 0) state.removedRecipes = [...new Set([...state.removedRecipes ?? [], ...removedRecipes])];
-  return { data, migrated: changed, savedVersion, needsBackup };
+  return { data, migrated: changed || droppedEdges, savedVersion, needsBackup };
 }
 
 const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZoneModifiers) => {
@@ -399,7 +403,7 @@ const Store = (idb: IDB, { id, name }: GraphStoreProps, getZoneModifiers: GetZon
             set(state => reducers.updateNodeData(state, nodeId, data), false, "setNodeData");
           },
           setNodeRecipe: (nodeId: string, recipeId: RecipeId) => {
-            // Tier swaps stay within a `tiersLink` group, so all product handles
+            // Tier swaps follow `tierUp`/`tierDown`, so all product handles
             // are identical and existing edges remain valid — only the recipe id
             // changes. Rebuild the graph and re-solve so machine counts update.
             set(state => reducers.updateNodeData(state, nodeId, { recipeId }), false, "setNodeRecipe");

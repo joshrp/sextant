@@ -145,6 +145,12 @@ describe('Game Data Utils', () => {
       expect(resolveGoalRecipe(candidates, new Set(['SomeOtherMachine' as MachineId]))).toBeNull();
     });
 
+    test("defers to the picker for launches, as a placed launch pad doesn't say which rocket", () => {
+      const candidates = [recipe('Launch_CrewSupplies_T1'), recipe('Launch_CrewSupplies_T2')];
+      expect(candidates[0].tiersLink).toBe(candidates[1].tiersLink);
+      expect(resolveGoalRecipe(candidates, new Set(['RocketLaunchPad' as MachineId]))).toBeNull();
+    });
+
     test('defers to the picker when there are several distinct recipes', () => {
       // Two unrelated recipes (different tiersLink) → the user must choose.
       const candidates = [recipe('ShreddingWood@Shredder'), rockCrushing()];

@@ -1,5 +1,6 @@
 import { loadData, type ProductId, type RecipeId } from "../graph/loadJsonData";
 import { currentRecipeDataVersion, migrateRecipeId, UNVERSIONED_RECIPE_DATA } from "../recipeMigration";
+import { edgeChecker } from "../graph/edges/validEdges";
 import { isRecipeNode, isAnnotationNode } from "../graph/nodeTypes";
 import type { GraphCoreData, GraphImportData, GraphImportRecipeNode } from "../../context/store";
 import type { NodeDataTypes } from "../graph/nodes/recipeNodeLogic";
@@ -349,15 +350,15 @@ class Unminify {
     this.removedRecipes = new Set();
 
     const data = this.versions[m[0] as keyof typeof this.versions](m);
-    if (this.removedNodes.size === 0) return data;
+    const isValid = edgeChecker(data.nodes);
 
     // Removed nodes are only dropped here, the version parsers line nodes up with the raw tuples by index
     const removed = this.removedNodes;
     return {
       ...data,
       nodes: data.nodes.filter(n => !removed.has(n.id)),
-      edges: data.edges.filter(e => !removed.has(e.source) && !removed.has(e.target)),
-      removedRecipes: [...this.removedRecipes],
+      edges: data.edges.filter(e => !removed.has(e.source) && !removed.has(e.target) && isValid(e.source, e.product, e.target, e.product)),
+      ...(removed.size > 0 ? { removedRecipes: [...this.removedRecipes] } : {}),
     };
   }
 

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithFactory } from '~/test/helpers/renderHelpers';
+import { createTestFactoryStore, renderWithFactory } from '~/test/helpers/renderHelpers';
 import type { HandleProps, NodeProps } from '@xyflow/react';
 import { DEFAULT_ZONE_MODIFIERS } from '~/context/zoneModifiers';
 
@@ -49,6 +49,7 @@ import RecipeNode from './RecipeNode';
 import type { RecipeNodeData } from './recipeNodeLogic';
 import type { RecipeNode as RecipeNodeType } from './RecipeNode';
 import type { RecipeId } from '../loadJsonData';
+import type { CustomEdgeType } from '../edges';
 
 describe('RecipeNode Component', () => {
   const createNodeProps = (data: RecipeNodeData, id = 'test-node-1'): NodeProps<RecipeNodeType> => ({
@@ -108,6 +109,22 @@ describe('RecipeNode Component', () => {
       const trashIcon = buttons[0].querySelector('svg');
       expect(trashIcon).toBeInTheDocument();
     });
+  });
+
+  it("survives a connection its recipe has no product for", () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const store = createTestFactoryStore('broken-edge', 'Broken edge');
+    store.Graph.setState({
+      edges: [{ id: 'bad', type: 'button-edge', source: 'depot', target: 'generator', sourceHandle: 'Product_RocketT1', targetHandle: 'Product_RocketT1' } as CustomEdgeType],
+    });
+    const props = createNodeProps({ type: 'recipe', recipeId: 'PowerGeneratorT2@PowerGeneratorT2' as RecipeId, ltr: true }, 'generator');
+
+    const { container, unmount } = renderWithFactory(<RecipeNode {...props} />, { store });
+
+    expect(container.querySelector('.recipe-node-title-bar')).toHaveTextContent(/Power generator/i);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('Product_RocketT1'));
+    error.mockRestore();
+    unmount();
   });
 
   describe('Valid Recipe Rendering', () => {

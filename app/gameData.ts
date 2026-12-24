@@ -42491,8 +42491,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierUp": "Launch_SpaceStationParts1_T2"
+      "isRainWaterHarvester": false
     },
     "Launch_SpaceStationParts1_T2": {
       "id": "Launch_SpaceStationParts1_T2",
@@ -42534,8 +42533,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierDown": "Launch_SpaceStationParts1_T1"
+      "isRainWaterHarvester": false
     },
     "Launch_SpaceStationParts2_T1": {
       "id": "Launch_SpaceStationParts2_T1",
@@ -42577,8 +42575,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierUp": "Launch_SpaceStationParts2_T2"
+      "isRainWaterHarvester": false
     },
     "Launch_SpaceStationParts2_T2": {
       "id": "Launch_SpaceStationParts2_T2",
@@ -42620,8 +42617,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierDown": "Launch_SpaceStationParts2_T1"
+      "isRainWaterHarvester": false
     },
     "Launch_CrewSupplies_T1": {
       "id": "Launch_CrewSupplies_T1",
@@ -42663,8 +42659,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierUp": "Launch_CrewSupplies_T2"
+      "isRainWaterHarvester": false
     },
     "Launch_CrewSupplies_T2": {
       "id": "Launch_CrewSupplies_T2",
@@ -42706,8 +42701,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierDown": "Launch_CrewSupplies_T1"
+      "isRainWaterHarvester": false
     },
     "Launch_Electronics4_T1": {
       "id": "Launch_Electronics4_T1",
@@ -42749,8 +42743,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierUp": "Launch_Electronics4_T2"
+      "isRainWaterHarvester": false
     },
     "Launch_Electronics4_T2": {
       "id": "Launch_Electronics4_T2",
@@ -42792,8 +42785,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierDown": "Launch_Electronics4_T1"
+      "isRainWaterHarvester": false
     },
     "Launch_AsteroidBoosterParts_T1": {
       "id": "Launch_AsteroidBoosterParts_T1",
@@ -42835,8 +42827,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierUp": "Launch_AsteroidBoosterParts_T2"
+      "isRainWaterHarvester": false
     },
     "Launch_AsteroidBoosterParts_T2": {
       "id": "Launch_AsteroidBoosterParts_T2",
@@ -42878,8 +42869,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierDown": "Launch_AsteroidBoosterParts_T1"
+      "isRainWaterHarvester": false
     },
     "Launch_SpaceProbeParts_T1": {
       "id": "Launch_SpaceProbeParts_T1",
@@ -42921,8 +42911,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierUp": "Launch_SpaceProbeParts_T2"
+      "isRainWaterHarvester": false
     },
     "Launch_SpaceProbeParts_T2": {
       "id": "Launch_SpaceProbeParts_T2",
@@ -42964,8 +42953,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierDown": "Launch_SpaceProbeParts_T1"
+      "isRainWaterHarvester": false
     },
     "Launch_Crew_T1": {
       "id": "Launch_Crew_T1",
@@ -43005,8 +42993,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierUp": "Launch_Crew_T2"
+      "isRainWaterHarvester": false
     },
     "Launch_Crew_T2": {
       "id": "Launch_Crew_T2",
@@ -43046,8 +43033,7 @@
       "isFarm": false,
       "usesSolarPower": false,
       "powerMult": 1,
-      "isRainWaterHarvester": false,
-      "tierDown": "Launch_Crew_T1"
+      "isRainWaterHarvester": false
     },
     "SpaceStation_Recipe": {
       "id": "SpaceStation_Recipe",

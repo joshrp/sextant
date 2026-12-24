@@ -46,7 +46,8 @@ export function getProducerConsumerRecipes(productId: ProductId, produce: boolea
  *
  *  - one logical recipe with a single variant → place it;
  *  - one logical recipe with several tier variants (fast/slow machines) → reuse
- *    the variant whose machine already appears in the graph, else `null`;
+ *    the variant whose machine already appears in the graph, else `null`. Also `null` if that
+ *    machine has several of the variants, like a launch pad's rockets;
  *  - zero or several distinct recipes → `null`.
  *
  * `candidates` should be the non-balancer producing/consuming recipes for the
@@ -74,7 +75,10 @@ export function resolveGoalRecipe(
 
   // Single recipe, multiple tiers: reuse a tier whose machine is already placed,
   // otherwise let the user pick the tier (the picker expands them by default).
-  return variants.find(r => machinesInGraph.has(r.machine.id))?.id ?? null;
+  const placed = variants.find(r => machinesInGraph.has(r.machine.id));
+  // Launches with different rockets share a launch pad, so the pad doesn't say which one to use.
+  if (!placed || variants.some(r => r !== placed && r.machine === placed.machine)) return null;
+  return placed.id;
 }
 
 /**

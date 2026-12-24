@@ -79,6 +79,10 @@ describe("Check refomatted data", () => {
         expect(up!.tiersLink).toBe(recipe.tiersLink);
         expect(up!.type).toBe(recipe.type);
         expect(outputMagnitude(up!)).toBeGreaterThanOrEqual(outputMagnitude(recipe));
+        // Switching a node between tiers keeps its connections, so they must have the same products
+        const productIds = (items: { id: string }[]) => items.map(i => i.id).sort();
+        expect(productIds(up!.inputs), `${recipe.id} and ${recipe.tierUp} inputs`).toEqual(productIds(recipe.inputs));
+        expect(productIds(up!.outputs), `${recipe.id} and ${recipe.tierUp} outputs`).toEqual(productIds(recipe.outputs));
       }
       if (recipe.tierDown) {
         const down = recipes.get(recipe.tierDown);

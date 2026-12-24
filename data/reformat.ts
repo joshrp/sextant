@@ -241,12 +241,17 @@ function tierOutputMagnitude(recipe: RecipeSerialized): number {
  * a single throughput scale factor. Ordering a group by total output quantity is
  * therefore an exact low→high tier ordering. Groups are partitioned by `type` so a
  * settlement and a recipe that happen to dedup together are never linked as tiers.
+ *
+ * Launches set their own `tiersLink` to share a row in the recipe picker, but each uses a
+ * different rocket. They're partitioned by product too, as switching a node between them would
+ * leave its rocket connected to an input it no longer has.
  */
 function linkRecipeTiers(recipes: Map<RecipeId, RecipeSerialized>): void {
   const groups = new Map<string, RecipeSerialized[]>();
+  const productIds = (items: RecipeProductSerialized[]) => items.map(i => i.id).sort().join(",");
   for (const recipe of recipes.values()) {
     if (!recipe.tiersLink) continue;
-    const key = `${recipe.tiersLink}|${recipe.type}`;
+    const key = [recipe.tiersLink, recipe.type, productIds(recipe.inputs), productIds(recipe.outputs)].join("|");
     const group = groups.get(key);
     if (group) group.push(recipe);
     else groups.set(key, [recipe]);

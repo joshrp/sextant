@@ -54,6 +54,23 @@ describe("Loading a saved factory", () => {
   });
 });
 
+describe("Loading a factory broken by switching a launch pad's rocket (issue #4)", () => {
+  const node = (id: string, recipeId: string) => ({ id, type: "recipe-node", position: { x: 0, y: 0 }, data: { type: "recipe", recipeId, ltr: true } }) as GraphStore["nodes"][number];
+  const edge = (id: string, source: string, product: string) => ({ id, type: "button-edge", source, target: "launch", sourceHandle: product, targetHandle: product }) as GraphStore["edges"][number];
+
+  test.each([undefined, currentRecipeDataVersion()])("drops the old rocket's connection and keeps the rest (recipe data version %s)", async recipeDataVersion => {
+    const nodes = [node("rocket", recipeDataVersion ? "RocketAssemblyDepot-TestingRocketT0Transporter@RocketAssemblyDepot" : "RocketAssemblyT1"), node("parts", recipeDataVersion ? "StationPartsBasicAssembly@AssemblyElectrifiedT2" : "StationPartsBasicAssemblyT1"), node("launch", "Launch_SpaceStationParts1_T2")];
+    const edges = [edge("bad", "rocket", "Product_RocketT1"), edge("good", "parts", "Product_SpaceStationParts1")];
+    const id = `launch-switch-${recipeDataVersion}`;
+    const state = await loadSaved(id, { nodes, edges, recipeDataVersion });
+
+    expect(state.loadError).toBeUndefined();
+    expect(state.nodes.map(n => n.id)).toEqual(["rocket", "parts", "launch"]);
+    expect(state.edges.map(e => e.id)).toEqual(["good"]);
+    expect(state.graph?.graph.launch.inputs).toMatchObject({ Product_RocketT2: [], Product_SpaceStationParts1: [{ nodeId: "parts" }] });
+  });
+});
+
 /** The factory as it is in IndexedDB right now. */
 async function readSaved(id: string): Promise<Partial<GraphStore> | undefined> {
   const str = await (await getIdb(id)!).get("factories", id);

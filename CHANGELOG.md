@@ -17,6 +17,9 @@
 - fix: Importing several factories carries on if one fails, and tells you which
 - fix: Status no longer gets stuck on "Solving..." when there's nothing to solve
 - fix: Both ends of a connection now show the same rounded amount
+- fix: Launch pads no longer have upgrade buttons, as switching rocket with a rocket depot connected crashed the factory. To change rocket, delete the launch pad and add one for the other rocket. Fixes Issue #4
+- fix: Factories that crashed after switching a launch pad's rocket open again, without the connection that broke them
+- fix: Adding a producer for a launch goal now asks which rocket to use, instead of always picking Rocket T1 when there's already a launch pad
 
 1.0.8
 - feat: Add factory re-ordering

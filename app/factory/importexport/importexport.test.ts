@@ -12,6 +12,7 @@ import {
 } from "../../context/store";
 import { openDB } from "idb";
 import { createGraphModel, setDebugSolver } from "../solver/solver";
+import { BROKEN_LAUNCH_EXPORT } from "../../test/fixtures/brokenLaunchExport";
 import { oldSaveNodes, removedRecipeSave } from "../../test/fixtures/oldSave";
 import { getIdb as getZoneIdb } from "~/context/idb";
 import { currentRecipeDataVersion, UNVERSIONED_RECIPE_DATA } from "../recipeMigration";
@@ -1109,6 +1110,17 @@ describe("Importing saves with old recipe IDs", () => {
     const min = imex.minify(factory([oldSaveNodes[0].node]), "zone");
     expect(() => imex.unminify(min.slice(0, 7))).toThrow(/recipe data version/);
     expect(() => imex.unminify(withDataVersion(min, "1" as unknown as number))).toThrow(/recipe data version/);
+  });
+
+  test("drops the connection left behind by switching a launch pad's rocket (issue #4)", async () => {
+    const { factories: [factory], failed } = await imex.decompressBulk(BROKEN_LAUNCH_EXPORT);
+
+    expect(failed).toBeUndefined();
+    expect(factory.nodes).toHaveLength(17);
+    // 19 were exported. The Rocket T1 depot stays connected to the other launch pad, which still uses it
+    expect(factory.edges).toHaveLength(18);
+    expect(factory.edges.filter(e => e.product === "Product_RocketT1" as ProductId).map(e => e.target))
+      .toEqual(["Launch_SpaceStationParts1_T1_1786898535571"]);
   });
 
   test("bulk import skips a factory that can't be read and imports the rest", () => {
